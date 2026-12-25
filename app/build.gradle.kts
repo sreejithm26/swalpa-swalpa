@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+}
+
+fun readSarvamApiKey(): String {
+    val envFile = rootProject.file(".env")
+    if (!envFile.exists()) return ""
+    val props = Properties()
+    envFile.inputStream().use { props.load(it) }
+    return props.getProperty("SARVAM_API_KEY", "").trim().trim('"')
 }
 
 android {
@@ -14,6 +24,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        val escapedKey = readSarvamApiKey().replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "SARVAM_API_KEY", "\"$escapedKey\"")
     }
 
     buildTypes {
@@ -37,6 +50,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -49,4 +63,6 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.extended)
+    implementation(libs.okhttp)
 }

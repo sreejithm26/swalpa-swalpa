@@ -1,6 +1,9 @@
 # Secrets / environment
 .env
 
+# Design kit assets
+Swalpa-Design-Kit/
+
 # Gradle & build outputs
 .gradle/
 build/
