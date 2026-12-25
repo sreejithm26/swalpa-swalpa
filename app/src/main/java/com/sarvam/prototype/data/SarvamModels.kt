@@ -12,7 +12,7 @@ data class SavedPhrase(
     val english: String,
     val kannada: String,
     val roman: String
-)
+) : java.io.Serializable
 
 data class PlayerProgress(
     val xp: Int,
@@ -35,28 +35,10 @@ data class PlayerProgress(
 }
 
 data class RoleplayScenario(
-    val id: String,
     val situation: String,
     val title: String,
-    val subtitle: String,
-    val briefDescription: String,
-    val turn1PromptKannada: String,
-    val turn1PromptEnglish: String,
-    val turn1Goal: String,
-    val turn1HintKannada: String,
-    val turn1HintRoman: String,
-    val turn1HintEnglish: String,
-    val turn1DefaultSummary: String,
-    val turn2UnderstoodLabel: String,
-    val turn2PromptKannada: String,
-    val turn2Goal: String,
-    val turn2HintKannada: String,
-    val turn2HintRoman: String,
-    val turn2HintEnglish: String,
-    val reviewHeadline: String,
-    val reviewTrySayingRoman: String,
-    val reviewTrySayingKannada: String,
-    val reviewTrySayingEnglish: String
+    val context: String,
+    val opening: SavedPhrase? = null
 )
 
 data class VariationDrill(

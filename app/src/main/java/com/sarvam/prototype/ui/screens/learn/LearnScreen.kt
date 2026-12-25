@@ -46,11 +46,10 @@ import androidx.compose.ui.unit.dp
 import com.sarvam.prototype.R
 import com.sarvam.prototype.data.LessonStep
 import com.sarvam.prototype.data.PlayerProgress
-import com.sarvam.prototype.data.bengaluruTrail
+import com.sarvam.prototype.data.trailStops
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val lessons = bengaluruTrail.flatMap { it.lessons }
 
 internal data class TrailViewport(
     val left: Float,
@@ -61,14 +60,15 @@ internal data class TrailViewport(
 )
 
 internal class TrailProgress(completedIds: Set<String>) {
-    val done = lessons.map { it.id in completedIds }
+    val lessons = trailStops.map { group -> group.firstOrNull { it.id !in completedIds } ?: group.last() }
+    val done = trailStops.map { group -> group.all { it.id in completedIds } }
     val completed = done.count { it }
     val current = done.indexOf(false).let { if (it < 0) lessons.lastIndex else it }
     val title = lessons[current].title
 }
 
 @Composable
-fun LearnScreen(progress: PlayerProgress, onOpenLesson: (LessonStep) -> Unit) {
+fun LearnScreen(progress: PlayerProgress, onBrowse: () -> Unit, onOpenLesson: (LessonStep) -> Unit) {
     val terrain = ImageBitmap.imageResource(R.drawable.bengaluru_trail)
     val sprites = ImageBitmap.imageResource(R.drawable.trail_sprites)
     val map = remember(terrain, sprites) {
@@ -76,6 +76,7 @@ fun LearnScreen(progress: PlayerProgress, onOpenLesson: (LessonStep) -> Unit) {
     }
     val trail = remember(progress.completedLessonIds) { TrailProgress(progress.completedLessonIds) }
     val current = trail.current
+    val lessons = trail.lessons
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val insets = WindowInsets.safeDrawing
@@ -150,12 +151,18 @@ fun LearnScreen(progress: PlayerProgress, onOpenLesson: (LessonStep) -> Unit) {
                         with(density) { (hitBox.width() * scale).toDp() },
                         with(density) { (hitBox.height() * scale).toDp() }
                     ).semantics {
-                        contentDescription = "$state ${index + 1} of ${lessons.size}, " +
+                        contentDescription = "$state at stop ${index + 1} of ${lessons.size}, " +
                             "${map.area(index)}, ${lesson.title}"
                     }.clickable(role = Role.Button, onClickLabel = "Open lesson") { onOpenLesson(lesson) }
                 )
             }
         }
+        Box(
+            Modifier.offset { IntOffset((left + 6 * scale).roundToInt(), (hudTop + 29 * scale).roundToInt()) }
+                .size(with(density) { (76 * scale).toDp() }, with(density) { (23 * scale).toDp() })
+                .semantics { contentDescription = "Browse all Kannada lessons" }
+                .clickable(role = Role.Button, onClick = onBrowse)
+        )
         Box(
             Modifier.offset {
                 IntOffset((left + map.counterX(trail.completed) * scale).roundToInt(), hudTop.roundToInt())
@@ -163,7 +170,7 @@ fun LearnScreen(progress: PlayerProgress, onOpenLesson: (LessonStep) -> Unit) {
                 with(density) { (map.counterWidth(trail.completed) * scale).toDp() },
                 with(density) { (28 * scale).toDp().coerceAtLeast(48.dp) }
             ).semantics {
-                contentDescription = "${trail.completed} of ${lessons.size} lessons completed"
+                contentDescription = "${trail.completed} of ${lessons.size} stops completed"
             }.clickable(role = Role.Button, onClickLabel = "Return to ${lessons[current].title}") {
                 scope.launch { scroll.animateScrollTo(destination) }
             }

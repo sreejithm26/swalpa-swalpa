@@ -1,279 +1,204 @@
 package com.sarvam.prototype.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.sarvam.prototype.audio.AudioPlayer
-import com.sarvam.prototype.data.LessonStep
-import com.sarvam.prototype.data.RoleplayScenario
-import com.sarvam.prototype.data.SarvamApiClient
-import com.sarvam.prototype.data.SarvamConfigStore
-import com.sarvam.prototype.data.SavedPhrase
+import com.sarvam.prototype.data.*
 import com.sarvam.prototype.ui.components.MainTab
 import com.sarvam.prototype.ui.components.SwalpaBottomNavBar
-import com.sarvam.prototype.ui.screens.apilab.ApiLabPage
-import com.sarvam.prototype.ui.screens.apilab.ApiLabScreen
-import com.sarvam.prototype.ui.screens.apilab.BulbulTestScreen
-import com.sarvam.prototype.ui.screens.apilab.DictateTestScreen
-import com.sarvam.prototype.ui.screens.apilab.SaarasTestScreen
-import com.sarvam.prototype.ui.screens.apilab.Sarvam105bTestScreen
-import com.sarvam.prototype.ui.screens.apilab.TranslateTestScreen
-import com.sarvam.prototype.ui.screens.apilab.VoiceAgentsTestScreen
+import com.sarvam.prototype.ui.screens.apilab.*
 import com.sarvam.prototype.ui.screens.learn.LearnScreen
 import com.sarvam.prototype.ui.screens.learn.LessonPlayerScreen
-import com.sarvam.prototype.ui.screens.practice.DeliveryRoleplayScreen
 import com.sarvam.prototype.ui.screens.practice.PracticeScreen
 import com.sarvam.prototype.ui.screens.practice.PriceDrillScreen
 import com.sarvam.prototype.ui.screens.saved.SavedScreen
 import com.sarvam.prototype.ui.screens.saved.SavedVariationScreen
-import com.sarvam.prototype.ui.screens.speak.BrowseQuickPhrasesScreen
-import com.sarvam.prototype.ui.screens.speak.SayItFlowScreen
-import com.sarvam.prototype.ui.screens.speak.ShowFullscreenOverlay
-import com.sarvam.prototype.ui.screens.speak.SpeakScreen
-import com.sarvam.prototype.ui.screens.speak.UnderstandFlowScreen
-import com.sarvam.prototype.ui.theme.SwalpaColors
+import com.sarvam.prototype.ui.screens.saved.SavedReviewScreen
+import com.sarvam.prototype.ui.screens.speak.*
 
-private sealed interface SubRoute {
-    data object None : SubRoute
-    data class QuickPhrases(val situation: String) : SubRoute
-    data class SayIt(val situation: String) : SubRoute
-    data class Understand(val askAgain: Boolean) : SubRoute
-    data class Lesson(val lesson: LessonStep) : SubRoute
-    data class Roleplay(val scenario: RoleplayScenario) : SubRoute
-    data object PriceDrill : SubRoute
-    data object SavedVariation : SubRoute
-    data class ApiPage(val page: ApiLabPage) : SubRoute
-    data object ApiLabHub : SubRoute
+private sealed interface Destination {
+    data class Phrases(val situation: String) : Destination
+    data class Translate(val situation: String = "General") : Destination
+    data class Live(val first: SavedPhrase? = null, val fromEnglish: Boolean = true, val help: Boolean = false) : Destination
+    data class Lesson(val lesson: LessonStep) : Destination
+    data object Lessons : Destination
+    data class Practice(val scenario: RoleplayScenario) : Destination
+    data object Prices : Destination
+    data object Review : Destination
+    data object Variations : Destination
+    data object Settings : Destination
+    data class Lab(val page: ApiLabPage = ApiLabPage.HUB) : Destination
 }
 
 @Composable
 fun MainAppShell(
-    initialTab: MainTab,
+    initial: EntryPoint,
     configStore: SarvamConfigStore,
     apiClient: SarvamApiClient,
     audioPlayer: AudioPlayer,
     onReplayOnboarding: () -> Unit
 ) {
-    var selectedTab by remember { mutableStateOf(initialTab) }
-    var subRoute by remember { mutableStateOf<SubRoute>(SubRoute.None) }
-    var fullscreenPhrase by remember { mutableStateOf<SavedPhrase?>(null) }
-    var savedPhrases by remember { mutableStateOf(configStore.getSavedPhrases()) }
+    var tab by rememberSaveable { mutableStateOf(if (initial == EntryPoint.LEARN) MainTab.LEARN else MainTab.SPEAK) }
+    val stack = remember {
+        mutableStateListOf<Destination>().apply {
+            when (initial) {
+                EntryPoint.TRANSLATE -> add(Destination.Translate())
+                EntryPoint.LIVE -> add(Destination.Live())
+                EntryPoint.LAB -> add(Destination.Lab())
+                else -> Unit
+            }
+        }
+    }
+    val state = rememberSaveableStateHolder()
+    val page = stack.lastOrNull()
+    val screenKey = if (page == null) tab.name else "page-${stack.size}"
+    var fullscreen by remember { mutableStateOf<SavedPhrase?>(null) }
+    var saved by remember { mutableStateOf(configStore.getSavedPhrases()) }
     var progress by remember { mutableStateOf(configStore.getProgress()) }
-    var openPreferences by remember { mutableStateOf(false) }
 
-    fun refreshSaved() {
-        savedPhrases = configStore.getSavedPhrases()
+    fun open(destination: Destination) {
+        if (stack.lastOrNull() != destination) stack.add(destination)
     }
-
-    fun awardXp(points: Int, lessonId: String? = null, situation: String? = null) {
-        progress = configStore.awardXp(points, lessonId, situation)
+    fun back() {
+        if (stack.isNotEmpty()) {
+            state.removeState("page-${stack.size}")
+            stack.removeAt(stack.lastIndex)
+        } else tab = MainTab.SPEAK
     }
-
-    fun toggleSavePhrase(phrase: SavedPhrase) {
-        val exists = savedPhrases.firstOrNull { it.kannada == phrase.kannada }
-        if (exists != null) configStore.removePhrase(exists.id)
-        else configStore.savePhrase(phrase)
-        refreshSaved()
+    fun refresh() { saved = configStore.getSavedPhrases() }
+    fun toggle(phrase: SavedPhrase) {
+        val existing = saved.firstOrNull { it.kannada == phrase.kannada }
+        if (existing == null) configStore.savePhrase(phrase) else configStore.removePhrase(existing.id)
+        refresh()
     }
-
-    fullscreenPhrase?.let { phrase ->
-        ShowFullscreenOverlay(
-            phrase = phrase,
-            apiClient = apiClient,
-            audioPlayer = audioPlayer,
-            onUnderstandReply = {
-                fullscreenPhrase = null
-                subRoute = SubRoute.Understand(askAgain = false)
-            },
-            onClose = { fullscreenPhrase = null }
-        )
-        return
+    fun award(points: Int, situation: String) {
+        progress = configStore.awardXp(points, practicedSituation = situation)
     }
+    fun show(phrase: SavedPhrase) {
+        audioPlayer.stop()
+        fullscreen = phrase
+    }
+    fun translate(situation: String) = open(Destination.Translate(situation))
+    fun lesson(step: LessonStep) = open(Destination.Lesson(step))
 
-    val showBottomBar = subRoute == SubRoute.None
-    val showTrail = showBottomBar && selectedTab == MainTab.LEARN
-    val trailState = rememberSaveableStateHolder()
-    val rootBg = Color(0xFFFAFAFC)
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(rootBg)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (showTrail) Modifier else Modifier.statusBarsPadding())
-                .then(if (!showBottomBar) Modifier.navigationBarsPadding() else Modifier)
+    BackHandler(enabled = page != null || tab != MainTab.SPEAK, onBack = ::back)
+    DisposableEffect(screenKey) { onDispose { audioPlayer.stop() } }
+    val map = page == null && tab == MainTab.LEARN
+    Box(Modifier.fillMaxSize().background(Color.White)) {
+        Box(Modifier.fillMaxSize()
+            .then(if (map) Modifier else Modifier.statusBarsPadding())
+            .then(if (page != null) Modifier.navigationBarsPadding() else Modifier)
         ) {
-            when (val route = subRoute) {
-                is SubRoute.QuickPhrases -> BrowseQuickPhrasesScreen(
-                    initialSituation = route.situation,
-                    apiClient = apiClient,
-                    audioPlayer = audioPlayer,
-                    savedPhrases = savedPhrases,
-                    onToggleSave = ::toggleSavePhrase,
-                    onShowFullscreen = { fullscreenPhrase = it },
-                    onAwardXp = { pts, sit -> awardXp(pts, situation = sit) },
-                    onSaySomethingElse = { sit -> subRoute = SubRoute.SayIt(sit) },
-                    onOpenHelp = { subRoute = SubRoute.Understand(askAgain = true) },
-                    onBack = { subRoute = SubRoute.None }
-                )
-
-                is SubRoute.SayIt -> SayItFlowScreen(
-                    initialSituation = route.situation,
-                    apiClient = apiClient,
-                    audioPlayer = audioPlayer,
-                    savedPhrases = savedPhrases,
-                    onToggleSave = ::toggleSavePhrase,
-                    onShowFullscreen = { fullscreenPhrase = it },
-                    onListenReply = { subRoute = SubRoute.Understand(askAgain = false) },
-                    onAwardXp = { pts, sit -> awardXp(pts, situation = sit) },
-                    onBack = { subRoute = SubRoute.None }
-                )
-
-                is SubRoute.Understand -> UnderstandFlowScreen(
-                    startOnAskAgain = route.askAgain,
-                    apiClient = apiClient,
-                    audioPlayer = audioPlayer,
-                    onSaveAndPractiseLater = { phrase ->
-                        configStore.savePhrase(phrase)
-                        refreshSaved()
-                        awardXp(15, situation = phrase.situation)
-                        subRoute = SubRoute.None
-                        selectedTab = MainTab.SAVED
-                    },
-                    onOpenSayIt = { subRoute = SubRoute.SayIt("Delivery") },
-                    onAwardXp = { pts, sit -> awardXp(pts, situation = sit) },
-                    onBack = { subRoute = SubRoute.None }
-                )
-
-                is SubRoute.Lesson -> LessonPlayerScreen(
-                    lesson = route.lesson,
-                    apiClient = apiClient,
-                    audioPlayer = audioPlayer,
-                    onCompleteLesson = { lesson ->
-                        awardXp(30, lessonId = lesson.id, situation = lesson.situation)
-                        subRoute = SubRoute.None
-                    },
-                    onExit = { subRoute = SubRoute.None }
-                )
-
-                is SubRoute.Roleplay -> DeliveryRoleplayScreen(
-                    scenario = route.scenario,
-                    apiClient = apiClient,
-                    audioPlayer = audioPlayer,
-                    onSavePhrase = { phrase ->
-                        configStore.savePhrase(phrase)
-                        refreshSaved()
-                    },
-                    onAwardXp = { pts, sit -> awardXp(pts, situation = sit) },
-                    onExit = { subRoute = SubRoute.None }
-                )
-
-                SubRoute.PriceDrill -> PriceDrillScreen(
-                    apiClient = apiClient,
-                    audioPlayer = audioPlayer,
-                    onSavePair = { phrase ->
-                        configStore.savePhrase(phrase)
-                        refreshSaved()
-                    },
-                    onAwardXp = { pts -> awardXp(pts, situation = "Buying") },
-                    onExit = { subRoute = SubRoute.None }
-                )
-
-                SubRoute.SavedVariation -> SavedVariationScreen(
-                    apiClient = apiClient,
-                    audioPlayer = audioPlayer,
-                    onAwardXp = { pts, sit -> awardXp(pts, situation = sit) },
-                    onExit = { subRoute = SubRoute.None }
-                )
-
-                SubRoute.ApiLabHub -> ApiLabScreen(
-                    configStore = configStore,
-                    onSelectPage = { page -> subRoute = SubRoute.ApiPage(page) },
-                    onOpenKeySettings = {
-                        subRoute = SubRoute.None
-                        openPreferences = true
-                        selectedTab = MainTab.SAVED
-                    }
-                )
-
-                is SubRoute.ApiPage -> when (route.page) {
-                    ApiLabPage.HUB -> subRoute = SubRoute.ApiLabHub
-                    ApiLabPage.SARVAM_105B -> Sarvam105bTestScreen(apiClient) { subRoute = SubRoute.ApiLabHub }
-                    ApiLabPage.SAARAS -> SaarasTestScreen(apiClient) { subRoute = SubRoute.ApiLabHub }
-                    ApiLabPage.BULBUL -> BulbulTestScreen(apiClient, audioPlayer) { subRoute = SubRoute.ApiLabHub }
-                    ApiLabPage.DICTATE -> DictateTestScreen(apiClient) { subRoute = SubRoute.ApiLabHub }
-                    ApiLabPage.TRANSLATE -> TranslateTestScreen(apiClient, audioPlayer) { subRoute = SubRoute.ApiLabHub }
-                    ApiLabPage.VOICE_AGENTS -> VoiceAgentsTestScreen(apiClient, audioPlayer) { subRoute = SubRoute.ApiLabHub }
-                }
-
-                SubRoute.None -> when (selectedTab) {
-                    MainTab.SPEAK -> SpeakScreen(
-                        progress = progress,
-                        onOpenSayIt = { sit -> subRoute = SubRoute.QuickPhrases(sit) },
-                        onOpenSayItComposer = { sit -> subRoute = SubRoute.SayIt(sit) },
-                        onOpenUnderstand = { subRoute = SubRoute.Understand(askAgain = false) },
-                        onOpenAskAgain = { subRoute = SubRoute.Understand(askAgain = true) },
-                        onOpenPreferences = {
-                            openPreferences = true
-                            selectedTab = MainTab.SAVED
+            state.SaveableStateProvider(screenKey) {
+                when (page) {
+                    is Destination.Phrases -> BrowseQuickPhrasesScreen(
+                        page.situation, apiClient, audioPlayer, saved, ::toggle, ::show, ::award,
+                        onSaySomethingElse = ::translate,
+                        onOpenHelp = { open(Destination.Live(help = true)) },
+                        onPractice = { situation ->
+                            open(Destination.Practice(practiceScenarios.first { it.situation == situation }))
                         },
-                        onOpenApiLab = { subRoute = SubRoute.ApiLabHub }
+                        onBack = ::back
                     )
-
-                    MainTab.LEARN -> trailState.SaveableStateProvider("trail") {
-                        LearnScreen(
+                    is Destination.Translate -> SayItFlowScreen(
+                        page.situation, apiClient, audioPlayer, saved, ::toggle, ::show,
+                        onListenReply = { phrase, english -> open(Destination.Live(phrase, english)) },
+                        onAwardXp = ::award, onBack = ::back
+                    )
+                    is Destination.Live, is Destination.Practice -> ConversationScreen(
+                        apiClient, audioPlayer, saved, ::toggle, ::show, ::award, ::back,
+                        scene = (page as? Destination.Practice)?.scenario,
+                        firstPhrase = (page as? Destination.Live)?.first,
+                        firstFromEnglish = (page as? Destination.Live)?.fromEnglish ?: true,
+                        showHelpInitially = (page as? Destination.Live)?.help == true
+                    )
+                    Destination.Lessons -> LessonIndex(progress, ::lesson, ::back)
+                    is Destination.Lesson -> LessonPlayerScreen(
+                        page.lesson, apiClient, audioPlayer, saved, ::toggle,
+                        onCompleteLesson = {
+                            progress = configStore.awardXp(30, it.id, it.situation)
+                            back()
+                        }, onExit = ::back
+                    )
+                    Destination.Prices -> PriceDrillScreen(
+                        apiClient, audioPlayer,
+                        onSavePair = { configStore.savePhrase(it); refresh() },
+                        onAwardXp = { award(it, "Buying") }, onExit = ::back
+                    )
+                    Destination.Review -> SavedReviewScreen(
+                        saved, apiClient, audioPlayer, onAwardXp = ::award, onExit = ::back
+                    )
+                    Destination.Variations -> SavedVariationScreen(
+                        apiClient, audioPlayer, onAwardXp = ::award, onExit = ::back
+                    )
+                    is Destination.Lab -> when (page.page) {
+                        ApiLabPage.HUB -> ApiLabScreen(
+                            configStore, onBack = ::back, onSelectPage = { open(Destination.Lab(it)) },
+                            onOpenKeySettings = { open(Destination.Settings) }
+                        )
+                        ApiLabPage.SARVAM_105B -> Sarvam105bTestScreen(apiClient, ::back)
+                        ApiLabPage.SAARAS -> SaarasTestScreen(apiClient, ::back)
+                        ApiLabPage.BULBUL -> BulbulTestScreen(apiClient, audioPlayer, ::back)
+                        ApiLabPage.DICTATE -> DictateTestScreen(apiClient, ::back)
+                        ApiLabPage.TRANSLATE -> TranslateTestScreen(apiClient, audioPlayer, ::back)
+                        ApiLabPage.VOICE_AGENTS -> VoiceAgentsTestScreen(apiClient, audioPlayer, ::back)
+                    }
+                    Destination.Settings, null -> when (if (page == Destination.Settings) MainTab.SAVED else tab) {
+                        MainTab.SPEAK -> SpeakScreen(
                             progress = progress,
-                            onOpenLesson = { lesson -> subRoute = SubRoute.Lesson(lesson) }
+                            onOpenSayIt = { open(Destination.Phrases(it)) },
+                            onOpenSayItComposer = ::translate,
+                            onOpenConversation = { open(Destination.Live()) },
+                            onOpenTrail = { tab = MainTab.LEARN },
+                            onOpenAskAgain = { open(Destination.Live(help = true)) },
+                            onOpenPreferences = { open(Destination.Settings) },
+                            onOpenApiLab = { open(Destination.Lab()) }
+                        )
+                        MainTab.LEARN -> LearnScreen(progress, { open(Destination.Lessons) }, ::lesson)
+                        MainTab.PRACTICE -> PracticeScreen(
+                            onStartRoleplay = { open(Destination.Practice(it)) },
+                            onStartPriceDrill = { open(Destination.Prices) },
+                            onStartVariations = { open(Destination.Variations) },
+                            onOpenSavedTab = { tab = MainTab.SAVED }
+                        )
+                        MainTab.SAVED -> SavedScreen(
+                            saved, { translate("General") }, configStore, apiClient, audioPlayer,
+                            showPreferences = page == Destination.Settings,
+                            onPreferences = { open(Destination.Settings) },
+                            onBack = ::back,
+                            onPhrasesChanged = ::refresh,
+                            onStartReviewSession = { open(Destination.Review) },
+                            onReplayOnboarding = onReplayOnboarding,
+                            onShowFullscreen = ::show
                         )
                     }
-
-                    MainTab.PRACTICE -> PracticeScreen(
-                        progress = progress,
-                        onStartRoleplay = { scenario -> subRoute = SubRoute.Roleplay(scenario) },
-                        onStartPriceDrill = { subRoute = SubRoute.PriceDrill },
-                        onOpenSavedTab = { selectedTab = MainTab.SAVED }
-                    )
-
-                    MainTab.SAVED -> SavedScreen(
-                        phrases = savedPhrases,
-                        progress = progress,
-                        configStore = configStore,
-                        apiClient = apiClient,
-                        audioPlayer = audioPlayer,
-                        showPreferencesInitially = openPreferences,
-                        onPhrasesChanged = ::refreshSaved,
-                        onStartReviewSession = { subRoute = SubRoute.SavedVariation },
-                        onReplayOnboarding = onReplayOnboarding,
-                        onShowFullscreen = { fullscreenPhrase = it }
-                    )
                 }
             }
         }
+        if (page == null) Box(Modifier.align(Alignment.BottomCenter)) {
+            SwalpaBottomNavBar(selectedTab = tab, onSelectTab = { tab = it })
+        }
+    }
 
-        if (showBottomBar) {
-            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-                SwalpaBottomNavBar(
-                    selectedTab = selectedTab,
-                    onSelectTab = { tab ->
-                        openPreferences = false
-                        selectedTab = tab
-                    }
-                )
-            }
+    // Keep the underlying draft, recording controls and conversation in composition.
+    fullscreen?.let { phrase ->
+        fun close() { audioPlayer.stop(); fullscreen = null }
+        Dialog(onDismissRequest = ::close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            ShowFullscreenOverlay(
+                phrase, apiClient, audioPlayer,
+                inConversation = page is Destination.Live || page is Destination.Practice,
+                onUnderstandReply = { close(); open(Destination.Live(phrase)) },
+                onClose = ::close
+            )
         }
     }
 }

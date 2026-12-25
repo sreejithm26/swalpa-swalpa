@@ -1,6 +1,9 @@
 package com.sarvam.prototype.ui.screens.speak
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +44,8 @@ fun ShowFullscreenOverlay(
     phrase: SavedPhrase,
     apiClient: SarvamApiClient,
     audioPlayer: AudioPlayer,
-    onUnderstandReply: () -> Unit = {},
+    inConversation: Boolean,
+    onUnderstandReply: () -> Unit,
     onClose: () -> Unit
 ) {
     val charcoal = Color(0xFF141417)
@@ -51,7 +55,7 @@ fun ShowFullscreenOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .statusBarsPadding().navigationBarsPadding()
                 .padding(horizontal = 22.dp, vertical = 14.dp)
         ) {
             MinimalTopBar(
@@ -76,7 +80,7 @@ fun ShowFullscreenOverlay(
                     .padding(horizontal = 24.dp, vertical = 28.dp)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -149,9 +153,9 @@ fun ShowFullscreenOverlay(
             Spacer(modifier = Modifier.height(10.dp))
 
             SecondaryPillButton(
-                text = "Understand their reply",
+                text = if (inConversation) "Return to conversation" else "Continue in live talk",
                 icon = Icons.Rounded.Mic,
-                onClick = onUnderstandReply
+                onClick = if (inConversation) onClose else onUnderstandReply
             )
 
             Spacer(modifier = Modifier.height(6.dp))

@@ -44,7 +44,7 @@ fun SwalpaPatternBackground(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFFAFAFC))
+            .background(Color.White)
     ) {
         if (showCornerRangoli) {
             RangoliCornerMotif(

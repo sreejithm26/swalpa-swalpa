@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sarvam.prototype.data.SarvamConfigStore
-import com.sarvam.prototype.ui.components.EyebrowLabel
+import com.sarvam.prototype.ui.components.MinimalTopBar
 import com.sarvam.prototype.ui.components.SolidCard
 import com.sarvam.prototype.ui.components.SwalpaPatternBackground
 
@@ -64,6 +64,7 @@ private data class ApiCatalogEntry(
 @Composable
 fun ApiLabScreen(
     configStore: SarvamConfigStore,
+    onBack: () -> Unit,
     onSelectPage: (ApiLabPage) -> Unit,
     onOpenKeySettings: () -> Unit
 ) {
@@ -132,9 +133,7 @@ fun ApiLabScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            EyebrowLabel("Sarvam AI Test Suite")
-            Spacer(modifier = Modifier.height(2.dp))
-            Text("API Lab", color = charcoal, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+            MinimalTopBar("API Lab", onBack)
             Text(
                 "Simple test pages for every Sarvam model and voice endpoint.",
                 color = Color(0xFF7B7A85),

@@ -75,6 +75,7 @@ fun PriceDrillScreen(
     var status by remember { mutableStateOf<String?>(null) }
 
     val current = drills[drillIdx]
+    androidx.activity.compose.BackHandler(enabled = inReview) { inReview = false }
 
     fun speakKannada(text: String) {
         scope.launch {

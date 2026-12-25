@@ -208,6 +208,9 @@ internal class BangalorePathMap(private val terrain: Bitmap, private val sprites
         panel(6, top, 29 + textWidth(place), 26)
         sprite(124, 3, 15, 19, 11, top + 3)
         label(30, top + 9, place)
+        panel(6, top + 30, 76, 21)
+        repeat(3) { block(12, top + 36 + it * 3, 8, 2, ink) }
+        label(23, top + 37, "Lessons")
     }
 
     private fun Canvas.counter(top: Int, completed: Int, playerY: Float, height: Float) {

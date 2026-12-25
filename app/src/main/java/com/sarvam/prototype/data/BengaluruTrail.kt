@@ -9,7 +9,7 @@ private fun original(id: String, title: String) =
 private fun phrase(label: String, kannada: String, roman: String, english: String, note: String) =
     SwapWordOption(label, kannada, roman, english, note)
 
-private fun lesson(
+internal fun lesson(
     id: String,
     title: String,
     situation: String,

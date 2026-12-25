@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,11 +65,12 @@ fun BrowseQuickPhrasesScreen(
     onAwardXp: (Int, String) -> Unit,
     onSaySomethingElse: (String) -> Unit,
     onOpenHelp: () -> Unit,
+    onPractice: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val charcoal = Color(0xFF141417)
     val scope = rememberCoroutineScope()
-    var situation by remember { mutableStateOf(initialSituation) }
+    var situation by rememberSaveable { mutableStateOf(initialSituation) }
     var selectedPhraseId by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
 
@@ -77,7 +79,6 @@ fun BrowseQuickPhrasesScreen(
 
     fun playPhrase(phrase: SavedPhrase) {
         selectedPhraseId = phrase.id
-        onAwardXp(5, situation)
         scope.launch {
             status = null
             apiClient.textToSpeech(
@@ -86,6 +87,7 @@ fun BrowseQuickPhrasesScreen(
                 model = "bulbul:v3",
                 speaker = "shubh"
             ).onSuccess { res ->
+                onAwardXp(5, situation)
                 audioPlayer.playBase64Wav(res.base64Wav)
             }.onFailure { err ->
                 status = err.message
@@ -133,8 +135,9 @@ fun BrowseQuickPhrasesScreen(
                 XpRewardBadge("+5 XP / play")
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
+            TextButton(onClick = { onPractice(situation) }) {
+                Text("Practise this conversation →", fontWeight = FontWeight.Bold)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 phrases.forEachIndexed { index, phrase ->
                     val isSelected = selectedPhraseId == phrase.id
@@ -218,7 +221,6 @@ fun BrowseQuickPhrasesScreen(
                 Text(it, color = Color(0xFFD6286B), fontSize = 13.sp)
             }
 
-            Spacer(modifier = Modifier.weight(1f, fill = true))
             Spacer(modifier = Modifier.height(18.dp))
 
             BoldVioletButton(

@@ -135,7 +135,7 @@ fun VoiceAgentsTestScreen(
             val llmStart = apiClient.chatCompletions(
                 messages = apiMessages,
                 model = "sarvam-105b-conversations",
-                reasoningEffort = "none",
+                reasoningEffort = "low",
                 tools = tools
             )
 
@@ -184,7 +184,7 @@ fun VoiceAgentsTestScreen(
                     val follow = apiClient.chatCompletions(
                         messages = apiMessages,
                         model = "sarvam-105b-conversations",
-                        reasoningEffort = "none",
+                        reasoningEffort = "low",
                         tools = tools
                     )
                     follow.onSuccess { f ->

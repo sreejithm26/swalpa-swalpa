@@ -119,7 +119,7 @@ fun SavedVariationScreen(
                     )
                 ),
                 model = "sarvam-105b",
-                reasoningEffort = "none"
+                reasoningEffort = "low"
             )
             onAwardXp(20, current.situation)
             val msg = res.getOrNull()?.content?.ifBlank { null }

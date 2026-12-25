@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,7 +76,8 @@ fun SpeakScreen(
     progress: PlayerProgress,
     onOpenSayIt: (String) -> Unit,
     onOpenSayItComposer: (String) -> Unit,
-    onOpenUnderstand: () -> Unit,
+    onOpenConversation: () -> Unit,
+    onOpenTrail: () -> Unit,
     onOpenAskAgain: () -> Unit,
     onOpenPreferences: () -> Unit,
     onOpenApiLab: () -> Unit
@@ -87,11 +90,12 @@ fun SpeakScreen(
             .padding(bottom = 90.dp), // Floating tab bar and its margins
         contentAlignment = Alignment.TopCenter
     ) {
-        val compact = maxWidth < 370.dp
-        val stack = maxWidth / LocalDensity.current.fontScale < 312.dp
+        val availableWidth = maxWidth.coerceAtMost(560.dp) / LocalDensity.current.fontScale
+        val compact = availableWidth < 370.dp
+        val stack = availableWidth < 320.dp
         val cardHeight = (maxHeight * .22f).coerceIn(126.dp, 166.dp)
         val rowHeight = (maxHeight * .105f).coerceIn(56.dp, 80.dp)
-        val sayIt = { onOpenSayItComposer("Delivery") }
+        val sayIt = { onOpenSayItComposer("General") }
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
@@ -102,7 +106,7 @@ fun SpeakScreen(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             HomeHeader(progress.levelTitle, onOpenPreferences, onOpenApiLab)
-            DailyGoal(progress, sayIt)
+            DailyGoal(progress, onOpenTrail)
 
             // Keep paired cards the same height even when the text wraps.
             val columns = if (stack) 1 else 2
@@ -110,7 +114,7 @@ fun SpeakScreen(
             if (stack) {
                 SayItCard(cardModifier, compact, sayIt)
                 Spacer(Modifier.height(10.dp))
-                UnderstandCard(cardModifier, compact, onOpenUnderstand)
+                ConversationCard(cardModifier, compact, onOpenConversation)
             } else {
                 Row(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -118,7 +122,7 @@ fun SpeakScreen(
                 ) {
                     val paired = cardModifier.weight(1f).fillMaxHeight()
                     SayItCard(paired, compact, sayIt)
-                    UnderstandCard(paired, compact, onOpenUnderstand)
+                    ConversationCard(paired, compact, onOpenConversation)
                 }
             }
 
@@ -146,7 +150,7 @@ fun SpeakScreen(
 }
 
 @Composable
-private fun PixelIcon(@DrawableRes resource: Int, size: Dp) {
+internal fun PixelIcon(@DrawableRes resource: Int, size: Dp) {
     Image(
         bitmap = ImageBitmap.imageResource(resource),
         contentDescription = null,
@@ -182,22 +186,30 @@ private fun HomeHeader(levelTitle: String, onPreferences: () -> Unit, onLab: () 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DailyGoal(progress: PlayerProgress, onClick: () -> Unit) {
     val completed = progress.dailyActions.coerceAtMost(progress.dailyGoal)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 12.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClickLabel = "Say it", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = "Open learning path", onClick = onClick)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Daily Goal", fontSize = 23.sp, fontWeight = FontWeight.Black, color = ink)
-            Spacer(Modifier.width(7.dp))
-            Text("$completed/${progress.dailyGoal}", fontSize = 20.sp, color = secondaryInk)
-            Spacer(Modifier.weight(1f))
-            PixelIcon(R.drawable.home_flame, 22.dp)
-            Spacer(Modifier.width(5.dp))
-            Text("${progress.streakDays}d streak", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = ink)
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Daily Goal", fontSize = 23.sp, fontWeight = FontWeight.Black, color = ink)
+                Spacer(Modifier.width(7.dp))
+                Text("$completed/${progress.dailyGoal}", fontSize = 20.sp, color = secondaryInk)
+            }
+            Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
+                PixelIcon(R.drawable.home_flame, 22.dp)
+                Spacer(Modifier.width(5.dp))
+                Text("${progress.streakDays}d streak", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = ink)
+            }
         }
         Spacer(Modifier.height(13.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -211,25 +223,30 @@ private fun DailyGoal(progress: PlayerProgress, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.height(9.dp))
-        Text(
-            "Level ${progress.level} · ${progress.xp} XP",
-            fontSize = 14.sp, color = secondaryInk, fontWeight = FontWeight.Medium
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Level ${progress.level} · ${progress.xp} XP", modifier = Modifier.weight(1f),
+                fontSize = 14.sp, color = secondaryInk, fontWeight = FontWeight.Medium)
+            Text(
+                if (progress.completedLessonIds.isEmpty()) "Start learning" else "Continue learning",
+                fontSize = 14.sp, color = Color(0xFF2047D4), fontWeight = FontWeight.Bold
+            )
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color(0xFF2047D4))
+        }
     }
 }
 
 @Composable
 private fun SayItCard(modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
     ActionCard(
-        "Say it", "Translate & speak", "+10 XP", R.drawable.home_mic,
+        "Translate", "Say it in Kannada", "+10 XP", R.drawable.home_mic,
         amberCard, modifier, compact, onClick
     )
 }
 
 @Composable
-private fun UnderstandCard(modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
+private fun ConversationCard(modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
     ActionCard(
-        "Understand", "Hear their reply", "+15 XP", R.drawable.home_headphones,
+        "Live talk", "Two-way translation", "+15 XP", R.drawable.home_headphones,
         periwinkleCard, modifier, compact, onClick
     )
 }

@@ -149,8 +149,8 @@ fun PrimaryPillButton(
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = Color.White,
-            disabledContainerColor = containerColor.copy(alpha = 0.4f),
-            disabledContentColor = Color.White.copy(alpha = 0.8f)
+            disabledContainerColor = Color(0xFFECECF1),
+            disabledContentColor = Color(0xFF60606A)
         ),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
     ) {
@@ -158,7 +158,7 @@ fun PrimaryPillButton(
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text = text, fontSize = 15.sp, color = androidx.compose.material3.LocalContentColor.current, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -187,7 +187,7 @@ fun SecondaryPillButton(
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text = text, fontSize = 15.sp, color = androidx.compose.material3.LocalContentColor.current, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -200,7 +200,8 @@ fun KannadaPhraseDisplayCard(
     onPlaySlow: () -> Unit,
     onShowFullscreen: () -> Unit,
     onToggleSave: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showEnglishFirst: Boolean = false
 ) {
     val charcoal = Color(0xFF141417)
     Column(modifier = modifier.fillMaxWidth()) {
@@ -208,11 +209,11 @@ fun KannadaPhraseDisplayCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .background(Color(0xFFBEAFFF))
+                .background(if (showEnglishFirst) Color(0xFFE2EBFF) else Color(0xFFFFE9C4))
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = phrase.kannada,
+                    text = if (showEnglishFirst) phrase.english else phrase.kannada,
                     color = charcoal,
                     fontSize = 23.sp,
                     lineHeight = 33.sp,
@@ -227,7 +228,7 @@ fun KannadaPhraseDisplayCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = phrase.english,
+                    text = if (showEnglishFirst) phrase.kannada else phrase.english,
                     color = charcoal.copy(alpha = 0.7f),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium

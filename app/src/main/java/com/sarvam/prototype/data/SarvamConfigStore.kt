@@ -143,7 +143,7 @@ class SarvamConfigStore(context: Context) {
     }
 
     fun resetStarterPhrases() {
-        prefs.edit().remove(KEY_SAVED_PHRASES).apply()
+        persistPhrases((getSavedPhrases() + BengaluruPhraseCatalog.defaultSavedPhrases).distinctBy { it.kannada })
     }
 
     private fun persistPhrases(list: List<SavedPhrase>) {

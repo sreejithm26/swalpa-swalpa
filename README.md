@@ -8,23 +8,14 @@
 
 ## Key Features
 
-- **Home (Daily Quests & Bento Hub)**: Track XP, levels, daily streaks, and jump straight into **Say it** (`English → Kannada`), **Understand** (`Kannada → English`), or any of the 6 everyday Bengaluru situations.
-- **Say It & Quick Phrases**:
-  - Browse curated Kannada phrases by situation with instant **Bulbul** TTS playback, full-screen **Show this** cards, and local bookmarking.
-  - Speak (inline dictation via **Sarvam Dictate** / **Saaras**) or type any English request to get natural Bengaluru Kannada (**Mayura**) + Romanized transliteration + *"You might hear"* reply previews.
-- **Understand**: Record Kannada speech (**Saaras** STT) or type what you heard, verify the words, see the English meaning, pick a quick reply, or save it to practise later.
-- **Learn (Gamified Lessons)**: Short 2-step interactive lessons for all 6 situations with pattern word-swapping, audio playback, quick quizzes, and `+30 XP` rewards.
-- **Practice (Voice Roleplays & Price Drills)**:
-  - Two-turn dark-mode voice call simulations (**Delivery rider**, **Auto & Cab Ride**, **BMTC Bus Ticket**, **Darshini Counter**) powered by **Saaras STT**, **Sarvam 105B**, and **Bulbul TTS**.
-  - **Catch the price** listening drill with combo streaks and Kannada number comparisons.
-- **Saved & Variation Review**: Manage saved phrases locally and launch **Today's practice** variation drills with live AI feedback.
-- **Built-in Sarvam API Lab**: Dedicated test pages accessible from the Home header for:
-  - **Sarvam 105B** — Chat, reasoning effort, and tool calling
-  - **Saaras** — Speech-to-text & speech translation (`transcribe`, `translate`, `codemix`, `translit`, `verbatim`)
-  - **Bulbul** — Text-to-speech across 11 Indian languages and speakers
-  - **Dictate** — `/v2/dictate` speech-to-clean-text with context & vocabulary
-  - **Mayura / Sarvam Translate** — Translate, transliterate, and detect languages
-  - **Voice Agents** — Build, live-test, and monitor Samvaad voice agents
+- **Home**: Track XP, level and daily goal. Start a lesson, translate a new phrase or open live two-way talk. Six Bengaluru situations link quick phrases to practice.
+- **Translate**: Start blank, type or speak in English or Kannada, then play, save, show or continue the translation in Live talk. Common lesson and phrase-book lines work locally.
+- **Live talk**: Take turns with separate English and Kannada microphone buttons or type each line. Read or play the translation and keep the conversation going.
+- **Quick phrases**: Browse six Bengaluru situations, hear curated phrases, save them and start the matching open practice.
+- **Learn**: Follow a 30-stop illustrated Bengaluru route with 52 short lessons across counting, money, everyday basics, slang and local situations. Filter the lesson index, hear Kannada at normal or slow speed, save words and earn XP for correct quizzes.
+- **Practice**: Choose a Bengaluru scenario or describe your own. Speak or type each turn in an ongoing Kannada conversation. Use hints and phrase suggestions as needed. Price listening and phrase variation drills are also available.
+- **Saved**: Search, play and remove saved phrases. Review translations one by one or open the separate listening drills.
+- **Built-in Sarvam API Lab**: Dedicated test pages for Sarvam 105B, Saaras speech-to-text, Bulbul text-to-speech, Dictate, translation and voice agents.
 
 ---
 
