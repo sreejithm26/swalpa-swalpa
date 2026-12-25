@@ -43,6 +43,7 @@ import com.sarvam.prototype.ui.components.MinimalTopBar
 import com.sarvam.prototype.ui.components.RecordMicButton
 import com.sarvam.prototype.ui.components.SecondaryPillButton
 import com.sarvam.prototype.ui.components.SolidCard
+import com.sarvam.prototype.ui.components.SwalpaPatternBackground
 import com.sarvam.prototype.ui.theme.SwalpaColors
 import kotlinx.coroutines.launch
 import java.io.File
@@ -137,6 +138,7 @@ fun DictateTestScreen(
         }
     }
 
+    SwalpaPatternBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -281,5 +283,6 @@ fun DictateTestScreen(
                 )
             }
         }
+    }
     }
 }

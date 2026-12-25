@@ -13,8 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -31,13 +31,14 @@ import androidx.compose.ui.unit.dp
 import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.data.BengaluruPhraseCatalog
 import com.sarvam.prototype.data.SarvamApiClient
+import com.sarvam.prototype.ui.components.BoldVioletButton
 import com.sarvam.prototype.ui.components.EyebrowLabel
 import com.sarvam.prototype.ui.components.MinimalChipGroup
 import com.sarvam.prototype.ui.components.MinimalTopBar
-import com.sarvam.prototype.ui.components.PrimaryPillButton
 import com.sarvam.prototype.ui.components.SecondaryPillButton
 import com.sarvam.prototype.ui.components.SmallSolidChipButton
 import com.sarvam.prototype.ui.components.SolidCard
+import com.sarvam.prototype.ui.components.SwalpaPatternBackground
 import com.sarvam.prototype.ui.theme.SwalpaColors
 import kotlinx.coroutines.launch
 
@@ -87,6 +88,7 @@ fun BulbulTestScreen(
         }
     }
 
+    SwalpaPatternBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -190,9 +192,9 @@ fun BulbulTestScreen(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
-        PrimaryPillButton(
+        BoldVioletButton(
             text = if (busy) "Synthesizing..." else "Synthesize & Play",
-            icon = Icons.Rounded.VolumeUp,
+            icon = Icons.AutoMirrored.Rounded.VolumeUp,
             enabled = !busy && text.isNotBlank(),
             onClick = ::synthesizeAndPlay
         )
@@ -213,5 +215,6 @@ fun BulbulTestScreen(
             Spacer(modifier = Modifier.height(8.dp))
             Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = SwalpaColors.Violet))
         }
+    }
     }
 }

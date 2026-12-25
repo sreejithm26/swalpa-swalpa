@@ -52,21 +52,21 @@ fun MinimalChipGroup(
             val isSelected = option == selected
             Surface(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .clickable { onSelect(option) },
-                shape = RoundedCornerShape(14.dp),
-                color = if (isSelected) SwalpaColors.Violet else SwalpaColors.Surface,
+                shape = RoundedCornerShape(18.dp),
+                color = if (isSelected) Color(0xFF141417) else Color.White,
                 border = BorderStroke(
                     1.dp,
-                    if (isSelected) SwalpaColors.Violet else SwalpaColors.Border
+                    if (isSelected) Color(0xFF141417) else Color(0xFFE7E6EE)
                 )
             ) {
                 Text(
                     text = labelMapper(option),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    color = if (isSelected) Color.White else SwalpaColors.Ink,
+                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+                    color = if (isSelected) Color.White else Color(0xFF141417),
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

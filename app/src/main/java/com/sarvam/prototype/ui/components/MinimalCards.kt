@@ -23,7 +23,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SlowMotionVideo
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,8 +47,8 @@ import com.sarvam.prototype.ui.theme.SwalpaColors
 @Composable
 fun SolidCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = SwalpaColors.Surface,
-    borderColor: Color = SwalpaColors.Border,
+    containerColor: Color = Color.White,
+    borderColor: Color = Color(0xFFE7E6EE),
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
@@ -59,11 +59,11 @@ fun SolidCard(
             .then(
                 if (onClick != null) {
                     Modifier
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(22.dp))
                         .clickable(onClick = onClick)
                 } else Modifier
             ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
         shadowElevation = 0.dp
@@ -76,19 +76,17 @@ fun SolidCard(
 fun EyebrowLabel(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = SwalpaColors.Rose
+    color: Color = Color(0xFF7B7A85)
 ) {
-    Row(
+    Text(
+        text = text.uppercase(),
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SwalpaFlowerIcon(size = 14.dp, petalColor = color, centerColor = SwalpaColors.Marigold)
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(color = color)
+        style = MaterialTheme.typography.labelMedium.copy(
+            color = color,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp
         )
-    }
+    )
 }
 
 @Composable
@@ -105,16 +103,16 @@ fun MinimalTopBar(
     ) {
         if (onBack != null) {
             Surface(
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(40.dp),
                 shape = CircleShape,
-                color = SwalpaColors.Surface,
-                border = BorderStroke(1.dp, SwalpaColors.Border)
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFE7E6EE))
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
-                        tint = SwalpaColors.Ink,
+                        tint = Color(0xFF141417),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -123,7 +121,9 @@ fun MinimalTopBar(
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+            color = Color(0xFF141417),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.weight(1f)
         )
         trailingAction?.invoke()
@@ -137,7 +137,7 @@ fun PrimaryPillButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    containerColor: Color = SwalpaColors.Violet
+    containerColor: Color = Color(0xFF141417)
 ) {
     Button(
         onClick = onClick,
@@ -145,7 +145,7 @@ fun PrimaryPillButton(
         modifier = modifier
             .fillMaxWidth()
             .height(54.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = Color.White,
@@ -158,7 +158,7 @@ fun PrimaryPillButton(
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -176,18 +176,18 @@ fun SecondaryPillButton(
         modifier = modifier
             .fillMaxWidth()
             .height(54.dp),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, SwalpaColors.Border),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, Color(0xFFE7E6EE)),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = SwalpaColors.Surface,
-            contentColor = SwalpaColors.Ink
+            containerColor = Color.White,
+            contentColor = Color(0xFF141417)
         )
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
         }
-        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -202,78 +202,110 @@ fun KannadaPhraseDisplayCard(
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = SwalpaColors.Jade
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = phrase.kannada,
-                color = Color.White,
-                fontSize = 23.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = phrase.roman,
-                color = Color.White.copy(alpha = 0.92f),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = phrase.english,
-                color = Color.White.copy(alpha = 0.72f),
-                fontSize = 13.sp
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SmallSolidChipButton(
-                    label = if (isPlaying) "Playing..." else "Play",
-                    icon = Icons.Rounded.PlayArrow,
-                    backgroundColor = Color.White,
-                    contentColor = SwalpaColors.Jade,
-                    onClick = onPlayNormal
+    val charcoal = Color(0xFF141417)
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color(0xFFBEAFFF))
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = phrase.kannada,
+                    color = charcoal,
+                    fontSize = 23.sp,
+                    lineHeight = 33.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
-                SmallSolidChipButton(
-                    label = "Slow",
-                    icon = Icons.Rounded.SlowMotionVideo,
-                    backgroundColor = Color.White.copy(alpha = 0.16f),
-                    contentColor = Color.White,
-                    onClick = onPlaySlow
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = phrase.roman,
+                    color = charcoal.copy(alpha = 0.88f),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(
-                    onClick = onShowFullscreen,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(Color.White.copy(alpha = 0.16f), CircleShape)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = phrase.english,
+                    color = charcoal.copy(alpha = 0.7f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Rounded.Fullscreen,
-                        contentDescription = "Show full screen",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
+                    SmallSolidChipButton(
+                        label = if (isPlaying) "Playing..." else "Play aloud",
+                        icon = Icons.Rounded.PlayArrow,
+                        backgroundColor = charcoal,
+                        contentColor = Color.White,
+                        onClick = onPlayNormal
+                    )
+                    SmallSolidChipButton(
+                        label = "Slow",
+                        icon = Icons.Rounded.Schedule,
+                        backgroundColor = Color.White,
+                        contentColor = charcoal,
+                        onClick = onPlaySlow
                     )
                 }
-                IconButton(
-                    onClick = onToggleSave,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(Color.White.copy(alpha = 0.16f), CircleShape)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .weight(1.25f)
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(onClick = onShowFullscreen),
+                shape = RoundedCornerShape(18.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFE7E6EE))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(Icons.Rounded.Fullscreen, contentDescription = null, tint = charcoal, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Show full screen", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = charcoal)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(0.85f)
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (isSaved) Color(0xFF9FB8FF) else Color(0xFFFFC15A))
+                    .clickable(onClick = onToggleSave),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        contentDescription = "Save phrase",
-                        tint = Color.White,
+                        contentDescription = "Save",
+                        tint = charcoal,
                         modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isSaved) "Saved" else "Save",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = charcoal
                     )
                 }
             }
@@ -285,19 +317,19 @@ fun KannadaPhraseDisplayCard(
 fun SmallSolidChipButton(
     label: String,
     icon: ImageVector? = null,
-    backgroundColor: Color = SwalpaColors.SurfaceMuted,
-    contentColor: Color = SwalpaColors.Ink,
+    backgroundColor: Color = Color(0xFFF1F0F6),
+    contentColor: Color = Color(0xFF141417),
     onClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = backgroundColor
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
@@ -308,7 +340,7 @@ fun SmallSolidChipButton(
                 text = label,
                 color = contentColor,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold
             )
         }
     }

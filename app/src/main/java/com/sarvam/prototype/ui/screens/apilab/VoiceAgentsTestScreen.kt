@@ -18,8 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,12 +50,13 @@ import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.audio.WavAudioRecorder
 import com.sarvam.prototype.data.BengaluruPhraseCatalog
 import com.sarvam.prototype.data.SarvamApiClient
+import com.sarvam.prototype.ui.components.BoldVioletButton
 import com.sarvam.prototype.ui.components.EyebrowLabel
 import com.sarvam.prototype.ui.components.MinimalChipGroup
 import com.sarvam.prototype.ui.components.MinimalTopBar
-import com.sarvam.prototype.ui.components.PrimaryPillButton
 import com.sarvam.prototype.ui.components.RecordMicButton
 import com.sarvam.prototype.ui.components.SolidCard
+import com.sarvam.prototype.ui.components.SwalpaPatternBackground
 import com.sarvam.prototype.ui.theme.SwalpaColors
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -263,6 +264,7 @@ fun VoiceAgentsTestScreen(
         if (granted) toggleMicTurn() else agentState = "Microphone permission needed."
     }
 
+    SwalpaPatternBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -340,7 +342,7 @@ fun VoiceAgentsTestScreen(
                         Switch(checked = toolsEnabled, onCheckedChange = { toolsEnabled = it })
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    PrimaryPillButton(
+                    BoldVioletButton(
                         text = "Deploy to live test sandbox",
                         icon = Icons.Rounded.PlayArrow,
                         onClick = { section = "Deploy & Test" }
@@ -395,7 +397,7 @@ fun VoiceAgentsTestScreen(
                         onClick = { runAgentTurn(textInput) },
                         enabled = textInput.isNotBlank()
                     ) {
-                        Icon(Icons.Rounded.Send, contentDescription = "Send", tint = SwalpaColors.Violet)
+                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = SwalpaColors.Violet)
                     }
                 }
 
@@ -485,7 +487,7 @@ fun VoiceAgentsTestScreen(
                         )
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    PrimaryPillButton(
+                    BoldVioletButton(
                         text = "Fetch deployments",
                         enabled = orgId.isNotBlank() && workspaceId.isNotBlank(),
                         onClick = {
@@ -514,6 +516,7 @@ fun VoiceAgentsTestScreen(
                 }
             }
         }
+    }
     }
 }
 

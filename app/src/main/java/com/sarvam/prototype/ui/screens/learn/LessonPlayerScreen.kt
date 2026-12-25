@@ -1,8 +1,10 @@
 package com.sarvam.prototype.ui.screens.learn
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SlowMotionVideo
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -40,13 +43,14 @@ import androidx.compose.ui.unit.sp
 import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.data.LessonStep
 import com.sarvam.prototype.data.SarvamApiClient
+import com.sarvam.prototype.ui.components.BoldVioletButton
 import com.sarvam.prototype.ui.components.EyebrowLabel
 import com.sarvam.prototype.ui.components.MinimalChipGroup
 import com.sarvam.prototype.ui.components.MinimalTopBar
-import com.sarvam.prototype.ui.components.PrimaryPillButton
 import com.sarvam.prototype.ui.components.SmallSolidChipButton
 import com.sarvam.prototype.ui.components.SolidCard
-import com.sarvam.prototype.ui.theme.SwalpaColors
+import com.sarvam.prototype.ui.components.SwalpaPatternBackground
+import com.sarvam.prototype.ui.components.XpRewardBadge
 import kotlinx.coroutines.launch
 
 @Composable
@@ -54,8 +58,10 @@ fun LessonPlayerScreen(
     lesson: LessonStep,
     apiClient: SarvamApiClient,
     audioPlayer: AudioPlayer,
+    onCompleteLesson: (LessonStep) -> Unit,
     onExit: () -> Unit
 ) {
+    val charcoal = Color(0xFF141417)
     val scope = rememberCoroutineScope()
     var stepIndex by remember { mutableIntStateOf(0) }
     var selectedSwapIndex by remember { mutableIntStateOf(0) }
@@ -81,158 +87,182 @@ fun LessonPlayerScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-    ) {
-        MinimalTopBar(
-            title = lesson.title,
-            onBack = onExit,
-            trailingAction = {
-                TextButton(onClick = onExit) {
-                    Text("Exit", color = SwalpaColors.Violet, fontWeight = FontWeight.SemiBold)
+    SwalpaPatternBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+        ) {
+            MinimalTopBar(
+                title = lesson.title,
+                onBack = onExit,
+                trailingAction = {
+                    TextButton(onClick = onExit) {
+                        Text("Exit", color = charcoal, fontWeight = FontWeight.Bold)
+                    }
                 }
-            }
-        )
+            )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        if (stepIndex == 0) {
-            EyebrowLabel("01 / Learn a pattern")
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Swap one word", style = MaterialTheme.typography.headlineMedium)
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Surface(
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = SwalpaColors.Jade
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        currentSwap.kannada,
-                        color = Color.White,
-                        fontSize = 24.sp,
-                        lineHeight = 34.sp,
-                        fontWeight = FontWeight.Bold
+                listOf(0, 1).forEach { s ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (stepIndex >= s) charcoal else Color(0xFFE7E6EE))
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(currentSwap.roman, color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
-                    Text(currentSwap.english, color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallSolidChipButton(
-                            label = "Play aloud",
-                            icon = Icons.Rounded.PlayArrow,
-                            backgroundColor = Color.White,
-                            contentColor = SwalpaColors.Jade,
-                            onClick = { speak(currentSwap.kannada, 1.0f) }
-                        )
-                        SmallSolidChipButton(
-                            label = "Slow",
-                            icon = Icons.Rounded.SlowMotionVideo,
-                            backgroundColor = Color.White.copy(alpha = 0.16f),
-                            contentColor = Color.White,
-                            onClick = { speak(currentSwap.kannada, 0.78f) }
-                        )
-                    }
                 }
+                XpRewardBadge("+30 XP")
             }
-
-            Spacer(modifier = Modifier.height(18.dp))
-            Text("CHANGE JUST THE WORD", style = MaterialTheme.typography.labelMedium.copy(color = SwalpaColors.SecondaryInk))
-            Spacer(modifier = Modifier.height(10.dp))
-
-            MinimalChipGroup(
-                options = lesson.swapOptions.map { it.label },
-                selected = currentSwap.label,
-                onSelect = { label ->
-                    selectedSwapIndex = lesson.swapOptions.indexOfFirst { it.label == label }.coerceAtLeast(0)
-                }
-            )
 
             Spacer(modifier = Modifier.height(14.dp))
-            SolidCard(containerColor = SwalpaColors.SurfaceMuted) {
-                Text(currentSwap.note, style = MaterialTheme.typography.bodyMedium.copy(color = SwalpaColors.Ink))
-            }
 
-            status?.let {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = SwalpaColors.Rose))
-            }
+            if (stepIndex == 0) {
+                EyebrowLabel("01 / Learn a pattern")
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("Swap one word", color = charcoal, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(modifier = Modifier.height(14.dp))
 
-            Spacer(modifier = Modifier.height(22.dp))
-            PrimaryPillButton(
-                text = "Try quick check",
-                onClick = { stepIndex = 1 }
-            )
-        } else {
-            EyebrowLabel("02 / Listen and respond")
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Check understanding", style = MaterialTheme.typography.headlineMedium)
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(lesson.quizPrompt, style = MaterialTheme.typography.bodyLarge)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                lesson.quizChoices.forEachIndexed { idx, choice ->
-                    val isPicked = selectedQuizIndex == idx
-                    val borderColor = when {
-                        isPicked && choice.isCorrect -> SwalpaColors.Jade
-                        isPicked && !choice.isCorrect -> SwalpaColors.Rose
-                        else -> SwalpaColors.Border
+                // Periwinkle pattern block matching Move/Sync bento palette
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(Color(0xFF9FB8FF))
+                        .padding(20.dp)
+                ) {
+                    Column {
+                        Text(
+                            currentSwap.kannada,
+                            color = charcoal,
+                            fontSize = 24.sp,
+                            lineHeight = 34.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(currentSwap.roman, color = charcoal.copy(alpha = 0.88f), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(currentSwap.english, color = charcoal.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SmallSolidChipButton(
+                                label = "Play aloud",
+                                icon = Icons.Rounded.PlayArrow,
+                                backgroundColor = charcoal,
+                                contentColor = Color.White,
+                                onClick = { speak(currentSwap.kannada, 1.0f) }
+                            )
+                            SmallSolidChipButton(
+                                label = "Slow",
+                                icon = Icons.Rounded.Schedule,
+                                backgroundColor = Color.White,
+                                contentColor = charcoal,
+                                onClick = { speak(currentSwap.kannada, 0.78f) }
+                            )
+                        }
                     }
-                    val bgColor = when {
-                        isPicked && choice.isCorrect -> SwalpaColors.JadeLight
-                        isPicked && !choice.isCorrect -> SwalpaColors.RoseLight
-                        else -> SwalpaColors.Surface
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+                Text("CHANGE JUST ONE WORD", style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFF7B7A85)))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                MinimalChipGroup(
+                    options = lesson.swapOptions.map { it.label },
+                    selected = currentSwap.label,
+                    onSelect = { label ->
+                        selectedSwapIndex = lesson.swapOptions.indexOfFirst { it.label == label }.coerceAtLeast(0)
                     }
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable {
-                                selectedQuizIndex = idx
-                                speak(choice.kannada, 1.0f)
-                            },
-                        shape = RoundedCornerShape(18.dp),
-                        color = bgColor,
-                        border = BorderStroke(1.5.dp, borderColor)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+                SolidCard(containerColor = Color(0xFFFFECC2), borderColor = Color(0xFFFFD58D)) {
+                    Text(currentSwap.note, style = MaterialTheme.typography.bodyMedium.copy(color = charcoal, fontWeight = FontWeight.Medium))
+                }
+
+                status?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(it, color = Color(0xFFD6286B), fontSize = 13.sp)
+                }
+
+                Spacer(modifier = Modifier.height(22.dp))
+                BoldVioletButton(
+                    text = "Try it yourself",
+                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                    onClick = { stepIndex = 1 }
+                )
+            } else {
+                EyebrowLabel("02 / Listen and respond")
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("Check understanding", color = charcoal, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(lesson.quizPrompt, color = charcoal, fontSize = 15.sp, lineHeight = 22.sp)
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    lesson.quizChoices.forEachIndexed { idx, choice ->
+                        val isPicked = selectedQuizIndex == idx
+                        val borderColor = when {
+                            isPicked && choice.isCorrect -> Color(0xFF0E7C73)
+                            isPicked && !choice.isCorrect -> Color(0xFFD6286B)
+                            else -> Color(0xFFE7E6EE)
+                        }
+                        val bgColor = when {
+                            isPicked && choice.isCorrect -> Color(0xFFE7FAF4)
+                            isPicked && !choice.isCorrect -> Color(0xFFFFEAF1)
+                            else -> Color.White
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable {
+                                    selectedQuizIndex = idx
+                                    speak(choice.kannada, 1.0f)
+                                },
+                            shape = RoundedCornerShape(20.dp),
+                            color = bgColor,
+                            border = BorderStroke(1.5.dp, borderColor)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(choice.kannada, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = SwalpaColors.Ink)
-                                Text(choice.roman, style = MaterialTheme.typography.bodyMedium)
-                                if (isPicked) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = if (choice.isCorrect) "Correct: ${choice.english}" else "Means: ${choice.english}",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (choice.isCorrect) SwalpaColors.Jade else SwalpaColors.Rose
-                                    )
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(choice.kannada, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = charcoal)
+                                    Text(choice.roman, color = Color(0xFF7B7A85), fontSize = 13.sp)
+                                    if (isPicked) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = if (choice.isCorrect) "Correct! +30 XP · ${choice.english}" else "Means: ${choice.english}",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (choice.isCorrect) Color(0xFF0E7C73) else Color(0xFFD6286B)
+                                        )
+                                    }
                                 }
-                            }
-                            if (isPicked && choice.isCorrect) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SwalpaColors.Jade)
+                                if (isPicked && choice.isCorrect) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF0E7C73))
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(22.dp))
-            PrimaryPillButton(
-                text = "Finish lesson",
-                onClick = onExit
-            )
+                Spacer(modifier = Modifier.height(22.dp))
+                BoldVioletButton(
+                    text = "Claim +30 XP & finish",
+                    onClick = { onCompleteLesson(lesson) }
+                )
+            }
         }
     }
 }

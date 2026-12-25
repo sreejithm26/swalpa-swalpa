@@ -41,96 +41,62 @@ data class PriceDrillItem(
 
 object BengaluruPhraseCatalog {
 
-    val situations = listOf("Delivery", "Shop", "Auto")
+    val situations = listOf("Delivery", "Auto", "Cab", "Bus", "Buying", "Travelling")
+
+    fun headingForSituation(situation: String): String = when (situation) {
+        "Delivery" -> "Where to meet"
+        "Auto" -> "Auto rides"
+        "Cab" -> "Cab pickup"
+        "Bus" -> "Bus travel"
+        "Buying" -> "At the counter"
+        "Travelling" -> "Getting around"
+        else -> "Quick phrases"
+    }
+
+    fun youMightHearFor(situation: String): SavedPhrase = when (situation) {
+        "Auto" -> SavedPhrase("ymh_auto", "Auto", "Where do you want to go?", "ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?", "Ellige hogabeku?")
+        "Cab" -> SavedPhrase("ymh_cab", "Cab", "Share the OTP please.", "ಓಟಿಪಿ ಹೇಳಿ.", "OTP heli.")
+        "Bus" -> SavedPhrase("ymh_bus", "Bus", "Where are you getting down?", "ಎಲ್ಲಿ ಇಳಿತೀರಾ?", "Elli iliteeraa?")
+        "Buying" -> SavedPhrase("ymh_buy", "Buying", "Do you need a bag?", "ಬ್ಯಾಗ್ ಬೇಕಾ?", "Bag bekaa?")
+        "Travelling" -> SavedPhrase("ymh_travel", "Travelling", "Go straight and turn left.", "ನೇರ ಹೋಗಿ ಲೆಫ್ಟ್ ತಗೊಳ್ಳಿ.", "Nera hogi left thagolli.")
+        else -> SavedPhrase("ymh_delivery", "Delivery", "Where are you?", "ಎಲ್ಲಿದ್ದೀರಾ?", "Yellidira?")
+    }
 
     val defaultSavedPhrases = listOf(
-        SavedPhrase(
-            id = "p_gate2",
-            situation = "Delivery",
-            english = "I'm near Gate 2.",
-            kannada = "ನಾನು ಗೇಟ್ ಎರಡರ ಹತ್ರ ಇದ್ದೀನಿ.",
-            roman = "Naanu gate eradara hatra iddeeni."
-        ),
-        SavedPhrase(
-            id = "p_come_out",
-            situation = "Delivery",
-            english = "I'll come outside.",
-            kannada = "ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.",
-            roman = "Naanu horage barteeni."
-        ),
-        SavedPhrase(
-            id = "p_two_min",
-            situation = "Delivery",
-            english = "Please wait two minutes.",
-            kannada = "ಎರಡು ನಿಮಿಷ ವೇಟ್ ಮಾಡಿ.",
-            roman = "Eradu nimisha wait maadi."
-        ),
-        SavedPhrase(
-            id = "p_which_gate",
-            situation = "Delivery",
-            english = "Which gate?",
-            kannada = "ಯಾವ ಗೇಟ್?",
-            roman = "Yaava gate?"
-        ),
-        SavedPhrase(
-            id = "p_how_much",
-            situation = "Shop",
-            english = "How much is this?",
-            kannada = "ಇದು ಎಷ್ಟು?",
-            roman = "Idu eshtu?"
-        ),
-        SavedPhrase(
-            id = "p_one_bag",
-            situation = "Shop",
-            english = "Give me one bag please.",
-            kannada = "ಒಂದು ಬ್ಯಾಗ್ ಕೊಡಿ.",
-            roman = "Ondu bag kodi."
-        ),
-        SavedPhrase(
-            id = "p_stop_here",
-            situation = "Auto",
-            english = "Please stop right here.",
-            kannada = "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.",
-            roman = "Ille nillisi."
-        ),
-        SavedPhrase(
-            id = "p_take_left",
-            situation = "Auto",
-            english = "Take a left ahead.",
-            kannada = "ಮುಂದೆ ಲೆಫ್ಟ್ ತಗೊಳ್ಳಿ.",
-            roman = "Munde left thagolli."
-        )
+        // Delivery
+        SavedPhrase("p_gate2", "Delivery", "I'm near Gate 2.", "ನಾನು ಗೇಟ್ ಎರಡರ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu gate eradara hatra iddeeni."),
+        SavedPhrase("p_come_out", "Delivery", "I'll come outside.", "ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.", "Naanu horage barteeni."),
+        SavedPhrase("p_two_min", "Delivery", "Please wait two minutes.", "ಎರಡು ನಿಮಿಷ ವೇಟ್ ಮಾಡಿ.", "Eradu nimisha wait maadi."),
+        SavedPhrase("p_which_gate", "Delivery", "Which gate?", "ಯಾವ ಗೇಟ್?", "Yaava gate?"),
+        // Auto
+        SavedPhrase("p_stop_here", "Auto", "Please stop right here.", "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.", "Ille nillisi."),
+        SavedPhrase("p_take_left", "Auto", "Take a left ahead.", "ಮುಂದೆ ಲೆಫ್ಟ್ ತಗೊಳ್ಳಿ.", "Munde left thagolli."),
+        SavedPhrase("p_take_right", "Auto", "Take a right ahead.", "ಮುಂದೆ ರೈಟ್ ತಗೊಳ್ಳಿ.", "Munde right thagolli."),
+        SavedPhrase("p_by_meter", "Auto", "Please put the meter.", "ಮೀಟರ್ ಹಾಕಿ.", "Meter haaki."),
+        // Cab
+        SavedPhrase("p_cab_pin", "Cab", "I'm at the pickup pin.", "ನಾನು ಪಿಕಪ್ ಪಾಯಿಂಟ್ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu pickup point hatra iddeeni."),
+        SavedPhrase("p_cab_ac", "Cab", "Please turn on the AC.", "ಸ್ವಲ್ಪ ಎಸಿ ಹಾಕಿ.", "Swalpa AC haaki."),
+        SavedPhrase("p_cab_wait", "Cab", "I'm coming in one minute.", "ಒಂದು ನಿಮಿಷದಲ್ಲಿ ಬರ್ತೀನಿ.", "Ondu nimishadalli barteeni."),
+        // Bus
+        SavedPhrase("p_bus_go", "Bus", "Does this bus go to Majestic?", "ಈ ಬಸ್ ಮೆಜೆಸ್ಟಿಕ್‌ಗೆ ಹೋಗುತ್ತಾ?", "Ee bus Majestic-ge hoguttaa?"),
+        SavedPhrase("p_bus_ticket", "Bus", "One ticket to Indiranagar.", "ಇಂದಿರಾನಗರಕ್ಕೆ ಒಂದು ಟಿಕೆಟ್ ಕೊಡಿ.", "Indiranagarakke ondu ticket kodi."),
+        SavedPhrase("p_bus_stop", "Bus", "Tell me when the stop comes.", "ಸ್ಟಾಪ್ ಬಂದಾಗ ಹೇಳಿ.", "Stop bandaaga heli."),
+        // Buying
+        SavedPhrase("p_how_much", "Buying", "How much is this?", "ಇದು ಎಷ್ಟು?", "Idu eshtu?"),
+        SavedPhrase("p_one_bag", "Buying", "Give me one bag please.", "ಒಂದು ಬ್ಯಾಗ್ ಕೊಡಿ.", "Ondu bag kodi."),
+        SavedPhrase("p_upi", "Buying", "Can I pay by UPI?", "ಯುಪಿಐ ಮಾಡಬಹುದಾ?", "UPI maadabahudaa?"),
+        SavedPhrase("p_less_sugar", "Buying", "One coffee, less sugar.", "ಒಂದು ಕಾಫಿ, ಸಕ್ಕರೆ ಕಡಿಮೆ.", "Ondu coffee, sakkare kadime."),
+        // Travelling
+        SavedPhrase("p_where_metro", "Travelling", "Where is the metro station?", "ಮೆಟ್ರೋ ಸ್ಟೇಷನ್ ಎಲ್ಲಿದೆ?", "Metro station ellide?"),
+        SavedPhrase("p_how_far", "Travelling", "How far is it from here?", "ಇಲ್ಲಿಂದ ಎಷ್ಟು ದೂರ?", "Illinda eshtu doora?"),
+        SavedPhrase("p_help_lost", "Travelling", "Could you help me with directions?", "ಸ್ವಲ್ಪ ದಾರಿ ತೋರಿಸ್ತೀರಾ?", "Swalpa daari toristeeraa?")
     )
 
     val askAgainPhrases = listOf(
-        SavedPhrase(
-            id = "ask_slow",
-            situation = "Help",
-            english = "Please speak slowly.",
-            kannada = "ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.",
-            roman = "Swalpa nidhaanavaagi maataadi."
-        ),
-        SavedPhrase(
-            id = "ask_again",
-            situation = "Help",
-            english = "Please say it again.",
-            kannada = "ಇನ್ನೊಂದು ಸಲ ಹೇಳಿ.",
-            roman = "Innondu sala heli."
-        ),
-        SavedPhrase(
-            id = "ask_not_understood",
-            situation = "Help",
-            english = "I didn't understand.",
-            kannada = "ನನಗೆ ಅರ್ಥ ಆಗ್ಲಿಲ್ಲ.",
-            roman = "Nanage artha aaglilla."
-        ),
-        SavedPhrase(
-            id = "ask_learning",
-            situation = "Help",
-            english = "I'm learning Kannada.",
-            kannada = "ನಾನು ಕನ್ನಡ ಕಲೀತಾ ಇದ್ದೀನಿ.",
-            roman = "Naanu Kannada kaleetaa iddeeni."
-        )
+        SavedPhrase("ask_slow", "Help", "Please speak slowly.", "ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.", "Swalpa nidhaanavaagi maataadi."),
+        SavedPhrase("ask_again", "Help", "Please say it again.", "ಇನ್ನೊಂದು ಸಲ ಹೇಳಿ.", "Innondu sala heli."),
+        SavedPhrase("ask_not_understood", "Help", "I didn't understand.", "ನನಗೆ ಅರ್ಥ ಆಗ್ಲಿಲ್ಲ.", "Nanage artha aaglilla."),
+        SavedPhrase("ask_learning", "Help", "I'm learning Kannada.", "ನಾನು ಕನ್ನಡ ಕಲೀತಾ ಇದ್ದೀನಿ.", "Naanu Kannada kaleetaa iddeeni.")
     )
 
     val lessons = listOf(
@@ -144,27 +110,9 @@ object BengaluruPhraseCatalog {
             baseRoman = "Naanu gate hatra iddeeni.",
             baseEnglish = "I'm near the gate.",
             swapOptions = listOf(
-                SwapWordOption(
-                    label = "Gate",
-                    kannada = "ನಾನು ಗೇಟ್ ಹತ್ರ ಇದ್ದೀನಿ.",
-                    roman = "Naanu gate hatra iddeeni.",
-                    english = "I'm near the gate.",
-                    note = "Hatra means \"near\". Swap the landmark and keep the frame."
-                ),
-                SwapWordOption(
-                    label = "Shop",
-                    kannada = "ನಾನು ಅಂಗಡಿ ಹತ್ರ ಇದ್ದೀನಿ.",
-                    roman = "Naanu angadi hatra iddeeni.",
-                    english = "I'm near the shop.",
-                    note = "Angadi means \"shop\" — handy for corner landmarks."
-                ),
-                SwapWordOption(
-                    label = "Bus stop",
-                    kannada = "ನಾನು ಬಸ್ ಸ್ಟಾಪ್ ಹತ್ರ ಇದ್ದೀನಿ.",
-                    roman = "Naanu bus stop hatra iddeeni.",
-                    english = "I'm near the bus stop.",
-                    note = "English loanwords like \"bus stop\" fit naturally in Bengaluru Kannada."
-                )
+                SwapWordOption("Gate", "ನಾನು ಗೇಟ್ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu gate hatra iddeeni.", "I'm near the gate.", "Hatra means \"near\". Swap the landmark and keep the frame."),
+                SwapWordOption("Shop", "ನಾನು ಅಂಗಡಿ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu angadi hatra iddeeni.", "I'm near the shop.", "Angadi means \"shop\" — handy for corner landmarks."),
+                SwapWordOption("Bus stop", "ನಾನು ಬಸ್ ಸ್ಟಾಪ್ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu bus stop hatra iddeeni.", "I'm near the bus stop.", "English loanwords like \"bus stop\" fit naturally in Bengaluru Kannada.")
             ),
             quizPrompt = "A rider asks \"Yellidira?\" (Where are you?). Pick the reply that gives your location.",
             quizChoices = listOf(
@@ -174,75 +122,18 @@ object BengaluruPhraseCatalog {
             )
         ),
         LessonStep(
-            id = "lesson_shop",
-            title = "Ask the price",
-            subtitle = "At the shop · 3 steps · 2 min",
-            durationLabel = "2 min",
-            situation = "Shop",
-            baseKannada = "ಇದು ಎಷ್ಟು ಆಗುತ್ತೆ?",
-            baseRoman = "Idu eshtu aagutte?",
-            baseEnglish = "How much does this cost?",
-            swapOptions = listOf(
-                SwapWordOption(
-                    label = "This",
-                    kannada = "ಇದು ಎಷ್ಟು ಆಗುತ್ತೆ?",
-                    roman = "Idu eshtu aagutte?",
-                    english = "How much is this?",
-                    note = "Idu = \"this\" when pointing to an item on the counter."
-                ),
-                SwapWordOption(
-                    label = "Coffee",
-                    kannada = "ಒಂದು ಕಾಫಿ ಎಷ್ಟು?",
-                    roman = "Ondu coffee eshtu?",
-                    english = "How much is one coffee?",
-                    note = "Drop aagutte for quick counter ordering."
-                ),
-                SwapWordOption(
-                    label = "Total",
-                    kannada = "ಎಲ್ಲಾ ಸೇರಿ ಎಷ್ಟು?",
-                    roman = "Ellaa seri eshtu?",
-                    english = "How much altogether?",
-                    note = "Ellaa seri means \"all together\" at checkout."
-                )
-            ),
-            quizPrompt = "You are ready to pay at a darshini counter. How do you ask for the total?",
-            quizChoices = listOf(
-                QuizChoice("ಎಲ್ಲಾ ಸೇರಿ ಎಷ್ಟು?", "Ellaa seri eshtu?", "How much altogether?", true),
-                QuizChoice("ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.", "Ille nillisi.", "Stop right here.", false),
-                QuizChoice("ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.", "Naanu horage barteeni.", "I'll come outside.", false)
-            )
-        ),
-        LessonStep(
             id = "lesson_auto",
             title = "Ask to stop here",
-            subtitle = "In an auto · 3 steps · 2 min",
+            subtitle = "Auto · 3 steps · 2 min",
             durationLabel = "2 min",
             situation = "Auto",
             baseKannada = "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.",
             baseRoman = "Ille nillisi.",
             baseEnglish = "Please stop right here.",
             swapOptions = listOf(
-                SwapWordOption(
-                    label = "Right here",
-                    kannada = "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.",
-                    roman = "Ille nillisi.",
-                    english = "Please stop right here.",
-                    note = "Ille adds emphasis: \"right here\"."
-                ),
-                SwapWordOption(
-                    label = "Left side",
-                    kannada = "ಲೆಫ್ಟ್ ಸೈಡ್ ನಿಲ್ಲಿಸಿ.",
-                    roman = "Left side nillisi.",
-                    english = "Please stop on the left side.",
-                    note = "Polite imperative ends in -i (nillisi)."
-                ),
-                SwapWordOption(
-                    label = "Next signal",
-                    kannada = "ಮುಂದೆ ಸಿಗ್ನಲ್ ಹತ್ರ ನಿಲ್ಲಿಸಿ.",
-                    roman = "Munde signal hatra nillisi.",
-                    english = "Stop near the next signal.",
-                    note = "Combine munde (ahead) + hatra (near) for clear directions."
-                )
+                SwapWordOption("Right here", "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.", "Ille nillisi.", "Please stop right here.", "Ille adds emphasis: \"right here\"."),
+                SwapWordOption("Left side", "ಲೆಫ್ಟ್ ಸೈಡ್ ನಿಲ್ಲಿಸಿ.", "Left side nillisi.", "Please stop on the left side.", "Polite imperative ends in -i (nillisi)."),
+                SwapWordOption("Next signal", "ಮುಂದೆ ಸಿಗ್ನಲ್ ಹತ್ರ ನಿಲ್ಲಿಸಿ.", "Munde signal hatra nillisi.", "Stop near the next signal.", "Combine munde (ahead) + hatra (near) for clear directions.")
             ),
             quizPrompt = "You reached your building gate in an auto. What do you say?",
             quizChoices = listOf(
@@ -250,6 +141,231 @@ object BengaluruPhraseCatalog {
                 QuizChoice("ಯಾವ ಗೇಟ್?", "Yaava gate?", "Which gate?", false),
                 QuizChoice("ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.", "Swalpa nidhaanavaagi maataadi.", "Please speak slowly.", false)
             )
+        ),
+        LessonStep(
+            id = "lesson_cab",
+            title = "Cab pickup & AC",
+            subtitle = "Cab · 3 steps · 2 min",
+            durationLabel = "2 min",
+            situation = "Cab",
+            baseKannada = "ಸ್ವಲ್ಪ ಎಸಿ ಹಾಕಿ.",
+            baseRoman = "Swalpa AC haaki.",
+            baseEnglish = "Please turn on the AC.",
+            swapOptions = listOf(
+                SwapWordOption("Turn on AC", "ಸ್ವಲ್ಪ ಎಸಿ ಹಾಕಿ.", "Swalpa AC haaki.", "Please turn on the AC.", "Swalpa softens any request like \"a bit / please\"."),
+                SwapWordOption("At pickup pin", "ನಾನು ಪಿಕಪ್ ಪಾಯಿಂಟ್ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu pickup point hatra iddeeni.", "I'm at the pickup point.", "Same hatra iddeeni frame from Delivery!"),
+                SwapWordOption("Go slowly", "ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಹೋಗಿ.", "Swalpa nidhaanavaagi hogi.", "Please drive slowly.", "Hogi means \"go\" politely.")
+            ),
+            quizPrompt = "Your cab driver calls asking where you are standing. Pick the best reply.",
+            quizChoices = listOf(
+                QuizChoice("ನಾನು ಪಿಕಪ್ ಪಾಯಿಂಟ್ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu pickup point hatra iddeeni.", "I'm at the pickup point.", true),
+                QuizChoice("ಒಂದು ಟಿಕೆಟ್ ಕೊಡಿ.", "Ondu ticket kodi.", "Give me one ticket.", false),
+                QuizChoice("ಇದು ಎಷ್ಟು?", "Idu eshtu?", "How much is this?", false)
+            )
+        ),
+        LessonStep(
+            id = "lesson_bus",
+            title = "Ask the bus route",
+            subtitle = "Bus · 3 steps · 2 min",
+            durationLabel = "2 min",
+            situation = "Bus",
+            baseKannada = "ಈ ಬಸ್ ಮೆಜೆಸ್ಟಿಕ್‌ಗೆ ಹೋಗುತ್ತಾ?",
+            baseRoman = "Ee bus Majestic-ge hoguttaa?",
+            baseEnglish = "Does this bus go to Majestic?",
+            swapOptions = listOf(
+                SwapWordOption("Majestic", "ಈ ಬಸ್ ಮೆಜೆಸ್ಟಿಕ್‌ಗೆ ಹೋಗುತ್ತಾ?", "Ee bus Majestic-ge hoguttaa?", "Does this bus go to Majestic?", "Add -ge / -kke after any place name + hoguttaa?"),
+                SwapWordOption("Indiranagar", "ಈ ಬಸ್ ಇಂದಿರಾನಗರಕ್ಕೆ ಹೋಗುತ್ತಾ?", "Ee bus Indiranagarakke hoguttaa?", "Does this bus go to Indiranagar?", "Just swap the destination name!"),
+                SwapWordOption("Tell me stop", "ಸ್ಟಾಪ್ ಬಂದಾಗ ಹೇಳಿ.", "Stop bandaaga heli.", "Tell me when the stop comes.", "Bandaaga = \"when it arrives\", heli = \"tell me\".")
+            ),
+            quizPrompt = "You want one BMTC ticket to Indiranagar. What do you tell the conductor?",
+            quizChoices = listOf(
+                QuizChoice("ಇಂದಿರಾನಗರಕ್ಕೆ ಒಂದು ಟಿಕೆಟ್ ಕೊಡಿ.", "Indiranagarakke ondu ticket kodi.", "One ticket to Indiranagar please.", true),
+                QuizChoice("ಮೀಟರ್ ಹಾಕಿ.", "Meter haaki.", "Please put the meter.", false),
+                QuizChoice("ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.", "Naanu horage barteeni.", "I'll come outside.", false)
+            )
+        ),
+        LessonStep(
+            id = "lesson_buying",
+            title = "Ask the price",
+            subtitle = "Buying · 3 steps · 2 min",
+            durationLabel = "2 min",
+            situation = "Buying",
+            baseKannada = "ಇದು ಎಷ್ಟು ಆಗುತ್ತೆ?",
+            baseRoman = "Idu eshtu aagutte?",
+            baseEnglish = "How much does this cost?",
+            swapOptions = listOf(
+                SwapWordOption("This", "ಇದು ಎಷ್ಟು ಆಗುತ್ತೆ?", "Idu eshtu aagutte?", "How much is this?", "Idu = \"this\" when pointing to an item on the counter."),
+                SwapWordOption("Coffee", "ಒಂದು ಕಾಫಿ ಎಷ್ಟು?", "Ondu coffee eshtu?", "How much is one coffee?", "Drop aagutte for quick counter ordering."),
+                SwapWordOption("UPI", "ಯುಪಿಐ ಮಾಡಬಹುದಾ?", "UPI maadabahudaa?", "Can I pay by UPI?", "Maadabahudaa means \"can I do?\".")
+            ),
+            quizPrompt = "You are ready to pay at a darshini counter. How do you ask if UPI works?",
+            quizChoices = listOf(
+                QuizChoice("ಯುಪಿಐ ಮಾಡಬಹುದಾ?", "UPI maadabahudaa?", "Can I pay by UPI?", true),
+                QuizChoice("ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.", "Ille nillisi.", "Stop right here.", false),
+                QuizChoice("ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.", "Naanu horage barteeni.", "I'll come outside.", false)
+            )
+        ),
+        LessonStep(
+            id = "lesson_travelling",
+            title = "Find the metro",
+            subtitle = "Travelling · 3 steps · 2 min",
+            durationLabel = "2 min",
+            situation = "Travelling",
+            baseKannada = "ಮೆಟ್ರೋ ಸ್ಟೇಷನ್ ಎಲ್ಲಿದೆ?",
+            baseRoman = "Metro station ellide?",
+            baseEnglish = "Where is the metro station?",
+            swapOptions = listOf(
+                SwapWordOption("Metro", "ಮೆಟ್ರೋ ಸ್ಟೇಷನ್ ಎಲ್ಲಿದೆ?", "Metro station ellide?", "Where is the metro station?", "Ellide means \"where is it?\" for any place."),
+                SwapWordOption("Bus stand", "ಬಸ್ ಸ್ಟ್ಯಾಂಡ್ ಎಲ್ಲಿದೆ?", "Bus stand ellide?", "Where is the bus stand?", "Swap the landmark before ellide!"),
+                SwapWordOption("How far", "ಇಲ್ಲಿಂದ ಎಷ್ಟು ದೂರ?", "Illinda eshtu doora?", "How far is it from here?", "Illinda = from here, doora = far.")
+            ),
+            quizPrompt = "You walked out of a shop and need the nearest metro. What do you ask?",
+            quizChoices = listOf(
+                QuizChoice("ಮೆಟ್ರೋ ಸ್ಟೇಷನ್ ಎಲ್ಲಿದೆ?", "Metro station ellide?", "Where is the metro station?", true),
+                QuizChoice("ಒಂದು ಬ್ಯಾಗ್ ಕೊಡಿ.", "Ondu bag kodi.", "Give me one bag.", false),
+                QuizChoice("ಸ್ವಲ್ಪ ಎಸಿ ಹಾಕಿ.", "Swalpa AC haaki.", "Turn on the AC.", false)
+            )
+        )
+    )
+
+    val roleplayScenarios = listOf(
+        RoleplayScenario(
+            id = "sim_delivery",
+            situation = "Delivery",
+            title = "Delivery rider",
+            subtitle = "Two turns · Arrange a pickup at your gate",
+            briefDescription = "You're near Gate 2. Tell the rider where you are and agree to come outside.",
+            turn1PromptKannada = "ನಮಸ್ಕಾರ ಸರ್, ಆರ್ಡರ್ ತಗೊಂಡು ಬಂದಿದ್ದೀನಿ. ನೀವು ಎಲ್ಲಿದ್ದೀರಾ?",
+            turn1PromptEnglish = "Namaskara sir, I brought your order. Where are you?",
+            turn1Goal = "Tell the rider you're near Gate 2.",
+            turn1HintKannada = "ನಾನು ಗೇಟ್ ಎರಡರ ಹತ್ರ ಇದ್ದೀನಿ.",
+            turn1HintRoman = "Naanu gate eradara hatra iddeeni.",
+            turn1HintEnglish = "I'm near Gate 2.",
+            turn1DefaultSummary = "You said Gate 2.",
+            turn2UnderstoodLabel = "Gate 2 understood",
+            turn2PromptKannada = "ಸರ್ ಒಳಗೆ ಬರೋಕೆ ಆಗ್ತಿಲ್ಲ, ಗೇಟ್ ಹತ್ರ ಬರ್ತೀರಾ?",
+            turn2Goal = "The rider can't come inside.\nWhat would you say next?",
+            turn2HintKannada = "ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.",
+            turn2HintRoman = "Naanu horage barteeni.",
+            turn2HintEnglish = "I'll come outside.",
+            reviewHeadline = "Pickup arranged!",
+            reviewTrySayingRoman = "Naanu horage bartini.",
+            reviewTrySayingKannada = "ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.",
+            reviewTrySayingEnglish = "I'll come outside."
+        ),
+        RoleplayScenario(
+            id = "sim_auto",
+            situation = "Auto",
+            title = "Auto & Cab Ride",
+            subtitle = "Two turns · Confirm drop & ask to stop",
+            briefDescription = "Tell the driver where to drop you and ask them to stop near the next left.",
+            turn1PromptKannada = "ನಮಸ್ಕಾರ, ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?",
+            turn1PromptEnglish = "Namaskara, where do you want to go?",
+            turn1Goal = "Tell the driver you're going near Indiranagar metro.",
+            turn1HintKannada = "ಇಂದಿರಾನಗರ ಮೆಟ್ರೋ ಹತ್ರ ಹೋಗಬೇಕು.",
+            turn1HintRoman = "Indiranagar metro hatra hogabeku.",
+            turn1HintEnglish = "Need to go near Indiranagar metro.",
+            turn1DefaultSummary = "You gave the drop point.",
+            turn2UnderstoodLabel = "Destination understood",
+            turn2PromptKannada = "ಸರಿ, ಮುಂದೆ ಎಲ್ಲಿ ನಿಲ್ಲಿಸಬೇಕು?",
+            turn2Goal = "You reached your turn.\nAsk the driver to stop right here.",
+            turn2HintKannada = "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.",
+            turn2HintRoman = "Ille nillisi.",
+            turn2HintEnglish = "Please stop right here.",
+            reviewHeadline = "Smooth ride!",
+            reviewTrySayingRoman = "Ille nillisi.",
+            reviewTrySayingKannada = "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.",
+            reviewTrySayingEnglish = "Please stop right here."
+        ),
+        RoleplayScenario(
+            id = "sim_bus",
+            situation = "Bus",
+            title = "BMTC Bus Ticket",
+            subtitle = "Two turns · Confirm route & buy ticket",
+            briefDescription = "Check if the bus goes to Indiranagar and ask the conductor for one ticket.",
+            turn1PromptKannada = "ಹತ್ತಿ ಬೇಗ, ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?",
+            turn1PromptEnglish = "Board quickly, where are you going?",
+            turn1Goal = "Ask for one ticket to Indiranagar.",
+            turn1HintKannada = "ಇಂದಿರಾನಗರಕ್ಕೆ ಒಂದು ಟಿಕೆಟ್ ಕೊಡಿ.",
+            turn1HintRoman = "Indiranagarakke ondu ticket kodi.",
+            turn1HintEnglish = "One ticket to Indiranagar please.",
+            turn1DefaultSummary = "You asked for 1 ticket.",
+            turn2UnderstoodLabel = "Ticket issued",
+            turn2PromptKannada = "ಸರಿ, ಸ್ಟಾಪ್ ಹತ್ರ ಬಂದಾಗ ಹೇಳ್ಬೇಕಾ?",
+            turn2Goal = "Ask the conductor to tell you when your stop arrives.",
+            turn2HintKannada = "ಸ್ಟಾಪ್ ಬಂದಾಗ ಹೇಳಿ.",
+            turn2HintRoman = "Stop bandaaga heli.",
+            turn2HintEnglish = "Tell me when the stop comes.",
+            reviewHeadline = "Ticket sorted!",
+            reviewTrySayingRoman = "Stop bandaaga heli.",
+            reviewTrySayingKannada = "ಸ್ಟಾಪ್ ಬಂದಾಗ ಹೇಳಿ.",
+            reviewTrySayingEnglish = "Tell me when the stop comes."
+        ),
+        RoleplayScenario(
+            id = "sim_buying",
+            situation = "Buying",
+            title = "Darshini Counter",
+            subtitle = "Two turns · Order coffee & pay by UPI",
+            briefDescription = "Order a filter coffee with less sugar and ask to pay using UPI.",
+            turn1PromptKannada = "ಏನು ಬೇಕು ಸರ್?",
+            turn1PromptEnglish = "What would you like sir?",
+            turn1Goal = "Order one coffee with less sugar.",
+            turn1HintKannada = "ಒಂದು ಕಾಫಿ, ಸಕ್ಕರೆ ಕಡಿಮೆ.",
+            turn1HintRoman = "Ondu coffee, sakkare kadime.",
+            turn1HintEnglish = "One coffee, less sugar.",
+            turn1DefaultSummary = "You ordered coffee.",
+            turn2UnderstoodLabel = "Order noted",
+            turn2PromptKannada = "ಆಯ್ತು, ಇಪ್ಪತ್ತು ರೂಪಾಯಿ ಆಗುತ್ತೆ.",
+            turn2Goal = "Ask if you can pay using UPI.",
+            turn2HintKannada = "ಯುಪಿಐ ಮಾಡಬಹುದಾ?",
+            turn2HintRoman = "UPI maadabahudaa?",
+            turn2HintEnglish = "Can I pay by UPI?",
+            reviewHeadline = "Order paid!",
+            reviewTrySayingRoman = "UPI maadabahudaa?",
+            reviewTrySayingKannada = "ಯುಪಿಐ ಮಾಡಬಹುದಾ?",
+            reviewTrySayingEnglish = "Can I pay by UPI?"
+        )
+    )
+
+    val variationDrills = listOf(
+        VariationDrill(
+            id = "var_bus_stop",
+            situation = "Delivery",
+            title = "A different pickup",
+            promptInstruction = "You're near the bus stop this time.\nListen to the rider, then answer.",
+            audioKannada = "ನಮಸ್ಕಾರ, ನಾನು ಗೇಟ್ ಹತ್ರ ಇದ್ದೀನಿ. ನೀವು ಎಲ್ಲಿದ್ದೀರಾ?",
+            audioRoman = "Namaskara, naanu gate hatra iddeeni. Neevu ellidira?",
+            audioEnglish = "Hello, I'm near the gate. Where are you?",
+            patternHint = "Pattern: Naanu <landmark> hatra iddeeni. Swap 'gate' with 'bus stop'!",
+            suggestedReplyKannada = "ನಾನು ಬಸ್ ಸ್ಟಾಪ್ ಹತ್ರ ಇದ್ದೀನಿ.",
+            suggestedReplyRoman = "Naanu bus stop hatra iddeeni.",
+            suggestedReplyEnglish = "I'm near the bus stop."
+        ),
+        VariationDrill(
+            id = "var_auto_signal",
+            situation = "Auto",
+            title = "Stop near the signal",
+            promptInstruction = "The auto is crossing a busy junction.\nListen, then tell the driver to stop near the signal.",
+            audioKannada = "ಎಲ್ಲಿ ನಿಲ್ಲಿಸಬೇಕು ಸರ್?",
+            audioRoman = "Elli nillisabeku sir?",
+            audioEnglish = "Where should I stop sir?",
+            patternHint = "Pattern: Munde <landmark> hatra nillisi. (Stop near the landmark ahead.)",
+            suggestedReplyKannada = "ಮುಂದೆ ಸಿಗ್ನಲ್ ಹತ್ರ ನಿಲ್ಲಿಸಿ.",
+            suggestedReplyRoman = "Munde signal hatra nillisi.",
+            suggestedReplyEnglish = "Stop near the next signal."
+        ),
+        VariationDrill(
+            id = "var_shop_total",
+            situation = "Buying",
+            title = "Ask the total bill",
+            promptInstruction = "You picked up snacks and a bottle of water.\nListen to the shopkeeper, then ask for the total.",
+            audioKannada = "ಇನ್ನೇನು ಬೇಕಾ?",
+            audioRoman = "Innenu bekaa?",
+            audioEnglish = "Do you need anything else?",
+            patternHint = "Pattern: Ellaa seri eshtu? (How much altogether?)",
+            suggestedReplyKannada = "ಎಲ್ಲಾ ಸೇರಿ ಎಷ್ಟು?",
+            suggestedReplyRoman = "Ellaa seri eshtu?",
+            suggestedReplyEnglish = "How much altogether?"
         )
     )
 

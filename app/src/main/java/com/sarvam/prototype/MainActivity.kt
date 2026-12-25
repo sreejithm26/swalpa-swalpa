@@ -37,13 +37,19 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SarvamTheme {
-                var root by remember { mutableStateOf(RootDestination.LAUNCH) }
+                var root by remember {
+                    mutableStateOf(
+                        if (configStore.hasCompletedOnboarding()) RootDestination.MAIN_APP
+                        else RootDestination.LAUNCH
+                    )
+                }
                 var startTab by remember { mutableStateOf(MainTab.SPEAK) }
                 var situation by remember { mutableStateOf(configStore.getSelectedSituation()) }
 
                 when (root) {
                     RootDestination.LAUNCH -> LaunchScreen(
                         onSaySomethingClick = {
+                            configStore.setOnboardingCompleted(true)
                             startTab = MainTab.SPEAK
                             root = RootDestination.MAIN_APP
                         },
@@ -51,7 +57,8 @@ class MainActivity : ComponentActivity() {
                             root = RootDestination.SITUATION_PICKER
                         },
                         onOpenApiLabClick = {
-                            startTab = MainTab.API_LAB
+                            configStore.setOnboardingCompleted(true)
+                            startTab = MainTab.SPEAK
                             root = RootDestination.MAIN_APP
                         }
                     )
@@ -62,10 +69,12 @@ class MainActivity : ComponentActivity() {
                         onStart = { picked ->
                             situation = picked
                             configStore.setSelectedSituation(picked)
+                            configStore.setOnboardingCompleted(true)
                             startTab = MainTab.LEARN
                             root = RootDestination.MAIN_APP
                         },
                         onSkip = {
+                            configStore.setOnboardingCompleted(true)
                             startTab = MainTab.LEARN
                             root = RootDestination.MAIN_APP
                         }
@@ -76,7 +85,10 @@ class MainActivity : ComponentActivity() {
                         preferredSituation = situation,
                         configStore = configStore,
                         apiClient = apiClient,
-                        audioPlayer = audioPlayer
+                        audioPlayer = audioPlayer,
+                        onReplayOnboarding = {
+                            root = RootDestination.LAUNCH
+                        }
                     )
                 }
             }

@@ -14,6 +14,65 @@ data class SavedPhrase(
     val roman: String
 )
 
+data class PlayerProgress(
+    val xp: Int,
+    val streakDays: Int,
+    val dailyActions: Int,
+    val dailyGoal: Int = 5,
+    val completedLessonIds: Set<String> = emptySet(),
+    val practicedSituations: Set<String> = emptySet()
+) {
+    val level: Int get() = (xp / 100) + 1
+    val xpIntoLevel: Int get() = xp % 100
+    val levelTitle: String
+        get() = when {
+            level <= 1 -> "Gate Explorer"
+            level == 2 -> "Auto Negotiator"
+            level == 3 -> "Darshini Regular"
+            level == 4 -> "Metro Navigator"
+            else -> "Bengaluru Local"
+        }
+}
+
+data class RoleplayScenario(
+    val id: String,
+    val situation: String,
+    val title: String,
+    val subtitle: String,
+    val briefDescription: String,
+    val turn1PromptKannada: String,
+    val turn1PromptEnglish: String,
+    val turn1Goal: String,
+    val turn1HintKannada: String,
+    val turn1HintRoman: String,
+    val turn1HintEnglish: String,
+    val turn1DefaultSummary: String,
+    val turn2UnderstoodLabel: String,
+    val turn2PromptKannada: String,
+    val turn2Goal: String,
+    val turn2HintKannada: String,
+    val turn2HintRoman: String,
+    val turn2HintEnglish: String,
+    val reviewHeadline: String,
+    val reviewTrySayingRoman: String,
+    val reviewTrySayingKannada: String,
+    val reviewTrySayingEnglish: String
+)
+
+data class VariationDrill(
+    val id: String,
+    val situation: String,
+    val title: String,
+    val promptInstruction: String,
+    val audioKannada: String,
+    val audioRoman: String,
+    val audioEnglish: String,
+    val patternHint: String,
+    val suggestedReplyKannada: String,
+    val suggestedReplyRoman: String,
+    val suggestedReplyEnglish: String
+)
+
 data class ChatMessageItem(
     val role: String,
     val content: String,

@@ -13,9 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,13 +36,14 @@ import androidx.compose.ui.unit.sp
 import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.data.BengaluruPhraseCatalog
 import com.sarvam.prototype.data.SarvamApiClient
+import com.sarvam.prototype.ui.components.BoldVioletButton
 import com.sarvam.prototype.ui.components.EyebrowLabel
 import com.sarvam.prototype.ui.components.MinimalChipGroup
 import com.sarvam.prototype.ui.components.MinimalTopBar
-import com.sarvam.prototype.ui.components.PrimaryPillButton
 import com.sarvam.prototype.ui.components.SecondaryPillButton
 import com.sarvam.prototype.ui.components.SmallSolidChipButton
 import com.sarvam.prototype.ui.components.SolidCard
+import com.sarvam.prototype.ui.components.SwalpaPatternBackground
 import com.sarvam.prototype.ui.theme.SwalpaColors
 import kotlinx.coroutines.launch
 
@@ -110,6 +111,7 @@ fun TranslateTestScreen(
         }
     }
 
+    SwalpaPatternBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -245,7 +247,7 @@ fun TranslateTestScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        PrimaryPillButton(
+        BoldVioletButton(
             text = if (busy) "Running..." else "Run $subMode",
             icon = Icons.Rounded.AutoAwesome,
             enabled = !busy && inputText.isNotBlank(),
@@ -282,7 +284,7 @@ fun TranslateTestScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     SecondaryPillButton(
                         text = "Speak output (Bulbul)",
-                        icon = Icons.Rounded.VolumeUp,
+                        icon = Icons.AutoMirrored.Rounded.VolumeUp,
                         onClick = {
                             scope.launch {
                                 apiClient.textToSpeech(
@@ -299,5 +301,6 @@ fun TranslateTestScreen(
                 }
             }
         }
+    }
     }
 }

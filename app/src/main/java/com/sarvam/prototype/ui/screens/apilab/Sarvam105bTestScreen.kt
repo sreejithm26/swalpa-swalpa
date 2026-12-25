@@ -14,7 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +45,7 @@ import com.sarvam.prototype.ui.components.MinimalChipGroup
 import com.sarvam.prototype.ui.components.MinimalTopBar
 import com.sarvam.prototype.ui.components.SmallSolidChipButton
 import com.sarvam.prototype.ui.components.SolidCard
+import com.sarvam.prototype.ui.components.SwalpaPatternBackground
 import com.sarvam.prototype.ui.theme.SwalpaColors
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -175,6 +176,7 @@ fun Sarvam105bTestScreen(
         }
     }
 
+    SwalpaPatternBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -330,8 +332,9 @@ fun Sarvam105bTestScreen(
                 onClick = { sendPrompt(input) },
                 enabled = !loading && input.isNotBlank()
             ) {
-                Icon(Icons.Rounded.Send, contentDescription = "Send", tint = SwalpaColors.Violet)
+                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = SwalpaColors.Violet)
             }
         }
+    }
     }
 }
