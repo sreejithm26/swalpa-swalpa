@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.sarvam.prototype.app-mergeDebugResources-41:/values-v30/values-v30.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\sreej\\.gradle\\caches\\8.14.3\\transforms\\f8b3003a8e4e3ab14a706cb717b45dad\\transformed\\material3-release\\res\\values-v30\\values-v30.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "72",
+                        "endOffsets": "123"
+                    }
+                }
+            ]
+        }
+    ]
+}
