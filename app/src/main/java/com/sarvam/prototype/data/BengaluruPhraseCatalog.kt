@@ -9,6 +9,7 @@ data class LessonStep(
     val subtitle: String,
     val durationLabel: String,
     val situation: String,
+    val stageTitle: String = "Everyday Essentials",
     val baseKannada: String,
     val baseRoman: String,
     val baseEnglish: String,
@@ -101,11 +102,34 @@ object BengaluruPhraseCatalog {
 
     val lessons = listOf(
         LessonStep(
+            id = "lesson_basics",
+            title = "First words & slow down",
+            subtitle = "Basics · Start here · 2 min",
+            durationLabel = "2 min",
+            situation = "Basics",
+            stageTitle = "Stage 1 · Day 1 Survival",
+            baseKannada = "ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.",
+            baseRoman = "Swalpa nidhaanavaagi maataadi.",
+            baseEnglish = "Please speak slowly.",
+            swapOptions = listOf(
+                SwapWordOption("Slow down", "ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.", "Swalpa nidhaanavaagi maataadi.", "Please speak slowly.", "Your best rescue phrase in any conversation!"),
+                SwapWordOption("Say again", "ಇನ್ನೊಂದು ಸಲ ಹೇಳಿ.", "Innondu sala heli.", "Please say it again.", "Innondu sala = \"one more time\", heli = \"say\"."),
+                SwapWordOption("I'm learning", "ನಾನು ಕನ್ನಡ ಕಲೀತಾ ಇದ್ದೀನಿ.", "Naanu Kannada kaleetaa iddeeni.", "I'm learning Kannada.", "People smile and slow down right away when you say this.")
+            ),
+            quizPrompt = "Someone speaks Kannada too fast for you. What do you say politely?",
+            quizChoices = listOf(
+                QuizChoice("ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಮಾತಾಡಿ.", "Swalpa nidhaanavaagi maataadi.", "Please speak slowly.", true),
+                QuizChoice("ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.", "Ille nillisi.", "Please stop right here.", false),
+                QuizChoice("ಎಷ್ಟು ಆಗುತ್ತೆ?", "Eshtu aagutte?", "How much will it be?", false)
+            )
+        ),
+        LessonStep(
             id = "lesson_delivery",
             title = "Where are you?",
             subtitle = "Delivery · 3 steps · 2 min",
             durationLabel = "2 min",
             situation = "Delivery",
+            stageTitle = "Stage 1 · Day 1 Survival",
             baseKannada = "ನಾನು ಗೇಟ್ ಹತ್ರ ಇದ್ದೀನಿ.",
             baseRoman = "Naanu gate hatra iddeeni.",
             baseEnglish = "I'm near the gate.",
@@ -127,6 +151,7 @@ object BengaluruPhraseCatalog {
             subtitle = "Auto · 3 steps · 2 min",
             durationLabel = "2 min",
             situation = "Auto",
+            stageTitle = "Stage 2 · Getting Around",
             baseKannada = "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.",
             baseRoman = "Ille nillisi.",
             baseEnglish = "Please stop right here.",
@@ -148,6 +173,7 @@ object BengaluruPhraseCatalog {
             subtitle = "Cab · 3 steps · 2 min",
             durationLabel = "2 min",
             situation = "Cab",
+            stageTitle = "Stage 2 · Getting Around",
             baseKannada = "ಸ್ವಲ್ಪ ಎಸಿ ಹಾಕಿ.",
             baseRoman = "Swalpa AC haaki.",
             baseEnglish = "Please turn on the AC.",
@@ -169,6 +195,7 @@ object BengaluruPhraseCatalog {
             subtitle = "Bus · 3 steps · 2 min",
             durationLabel = "2 min",
             situation = "Bus",
+            stageTitle = "Stage 2 · Getting Around",
             baseKannada = "ಈ ಬಸ್ ಮೆಜೆಸ್ಟಿಕ್‌ಗೆ ಹೋಗುತ್ತಾ?",
             baseRoman = "Ee bus Majestic-ge hoguttaa?",
             baseEnglish = "Does this bus go to Majestic?",
@@ -186,10 +213,11 @@ object BengaluruPhraseCatalog {
         ),
         LessonStep(
             id = "lesson_buying",
-            title = "Ask the price",
+            title = "Ask the price & pay",
             subtitle = "Buying · 3 steps · 2 min",
             durationLabel = "2 min",
             situation = "Buying",
+            stageTitle = "Stage 3 · Shops & City Life",
             baseKannada = "ಇದು ಎಷ್ಟು ಆಗುತ್ತೆ?",
             baseRoman = "Idu eshtu aagutte?",
             baseEnglish = "How much does this cost?",
@@ -211,6 +239,7 @@ object BengaluruPhraseCatalog {
             subtitle = "Travelling · 3 steps · 2 min",
             durationLabel = "2 min",
             situation = "Travelling",
+            stageTitle = "Stage 3 · Shops & City Life",
             baseKannada = "ಮೆಟ್ರೋ ಸ್ಟೇಷನ್ ಎಲ್ಲಿದೆ?",
             baseRoman = "Metro station ellide?",
             baseEnglish = "Where is the metro station?",

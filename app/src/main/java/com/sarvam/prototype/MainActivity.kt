@@ -82,7 +82,6 @@ class MainActivity : ComponentActivity() {
 
                     RootDestination.MAIN_APP -> MainAppShell(
                         initialTab = startTab,
-                        preferredSituation = situation,
                         configStore = configStore,
                         apiClient = apiClient,
                         audioPlayer = audioPlayer,

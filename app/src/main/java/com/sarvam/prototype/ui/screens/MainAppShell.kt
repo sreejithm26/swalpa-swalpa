@@ -3,18 +3,18 @@ package com.sarvam.prototype.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.sarvam.prototype.audio.AudioPlayer
-import com.sarvam.prototype.data.BengaluruPhraseCatalog
 import com.sarvam.prototype.data.LessonStep
 import com.sarvam.prototype.data.RoleplayScenario
 import com.sarvam.prototype.data.SarvamApiClient
@@ -60,7 +60,6 @@ private sealed interface SubRoute {
 @Composable
 fun MainAppShell(
     initialTab: MainTab,
-    preferredSituation: String,
     configStore: SarvamConfigStore,
     apiClient: SarvamApiClient,
     audioPlayer: AudioPlayer,
@@ -103,28 +102,20 @@ fun MainAppShell(
     }
 
     val showBottomBar = subRoute == SubRoute.None
+    val showTrail = showBottomBar && selectedTab == MainTab.LEARN
+    val trailState = rememberSaveableStateHolder()
     val rootBg = Color(0xFFFAFAFC)
 
-    Scaffold(
-        containerColor = rootBg,
-        bottomBar = {
-            if (showBottomBar) {
-                SwalpaBottomNavBar(
-                    selectedTab = selectedTab,
-                    onSelectTab = { tab ->
-                        openPreferences = false
-                        selectedTab = tab
-                    }
-                )
-            }
-        }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(rootBg)
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(rootBg)
-                .statusBarsPadding()
-                .padding(innerPadding)
+                .then(if (showTrail) Modifier else Modifier.statusBarsPadding())
+                .then(if (!showBottomBar) Modifier.navigationBarsPadding() else Modifier)
         ) {
             when (val route = subRoute) {
                 is SubRoute.QuickPhrases -> BrowseQuickPhrasesScreen(
@@ -243,11 +234,12 @@ fun MainAppShell(
                         onOpenApiLab = { subRoute = SubRoute.ApiLabHub }
                     )
 
-                    MainTab.LEARN -> LearnScreen(
-                        preferredSituation = preferredSituation,
-                        progress = progress,
-                        onOpenLesson = { lesson -> subRoute = SubRoute.Lesson(lesson) }
-                    )
+                    MainTab.LEARN -> trailState.SaveableStateProvider("trail") {
+                        LearnScreen(
+                            progress = progress,
+                            onOpenLesson = { lesson -> subRoute = SubRoute.Lesson(lesson) }
+                        )
+                    }
 
                     MainTab.PRACTICE -> PracticeScreen(
                         progress = progress,
@@ -269,6 +261,18 @@ fun MainAppShell(
                         onShowFullscreen = { fullscreenPhrase = it }
                     )
                 }
+            }
+        }
+
+        if (showBottomBar) {
+            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                SwalpaBottomNavBar(
+                    selectedTab = selectedTab,
+                    onSelectTab = { tab ->
+                        openPreferences = false
+                        selectedTab = tab
+                    }
+                )
             }
         }
     }

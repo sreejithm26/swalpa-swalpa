@@ -121,7 +121,7 @@ fun UnderstandFlowScreen(
         val trimmed = heardRoman.trim()
         if (trimmed.isEmpty()) return
         scope.launch {
-            status = "Checking with Sarvam..."
+            status = "Checking phrase..."
             val tr = apiClient.translate(
                 input = trimmed,
                 sourceLanguageCode = "kn-IN",
@@ -154,7 +154,7 @@ fun UnderstandFlowScreen(
 
     fun processAudioFile(file: File) {
         scope.launch {
-            status = "Transcribing with Saaras..."
+            status = "Understanding speech..."
             val stt = apiClient.speechToText(
                 audioFile = file,
                 model = "saaras:v4",

@@ -1,231 +1,172 @@
 package com.sarvam.prototype.ui.screens.learn
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DirectionsBus
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.ElectricRickshaw
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.LocalShipping
-import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.sarvam.prototype.data.BengaluruPhraseCatalog
+import com.sarvam.prototype.R
 import com.sarvam.prototype.data.LessonStep
 import com.sarvam.prototype.data.PlayerProgress
-import com.sarvam.prototype.ui.components.EyebrowLabel
-import com.sarvam.prototype.ui.components.GamifiedXpHud
-import com.sarvam.prototype.ui.components.SolidCard
-import com.sarvam.prototype.ui.components.SwalpaPatternBackground
-import com.sarvam.prototype.ui.components.XpRewardBadge
+import com.sarvam.prototype.data.bengaluruTrail
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private val lessons = bengaluruTrail.flatMap { it.lessons }
+
+internal data class TrailViewport(
+    val left: Float,
+    val scale: Float,
+    val height: Int,
+    val hudTop: Float,
+    val focus: Float
+)
+
+internal class TrailProgress(completedIds: Set<String>) {
+    val done = lessons.map { it.id in completedIds }
+    val completed = done.count { it }
+    val current = done.indexOf(false).let { if (it < 0) lessons.lastIndex else it }
+    val title = lessons[current].title
+}
 
 @Composable
-fun LearnScreen(
-    preferredSituation: String,
-    progress: PlayerProgress,
-    onOpenLesson: (LessonStep) -> Unit
-) {
-    val charcoal = Color(0xFF141417)
-    val lessons = BengaluruPhraseCatalog.lessons
-    val featured = lessons.firstOrNull { it.situation == preferredSituation } ?: lessons.first()
-    val others = lessons.filterNot { it.id == featured.id }
+fun LearnScreen(progress: PlayerProgress, onOpenLesson: (LessonStep) -> Unit) {
+    val terrain = ImageBitmap.imageResource(R.drawable.bengaluru_trail)
+    val sprites = ImageBitmap.imageResource(R.drawable.trail_sprites)
+    val map = remember(terrain, sprites) {
+        BangalorePathMap(terrain.asAndroidBitmap(), sprites.asAndroidBitmap())
+    }
+    val trail = remember(progress.completedLessonIds) { TrailProgress(progress.completedLessonIds) }
+    val current = trail.current
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val insets = WindowInsets.safeDrawing
 
-    SwalpaPatternBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    EyebrowLabel("Bengaluru Path")
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text("Learn", color = charcoal, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                XpRewardBadge("${progress.completedLessonIds.size}/${lessons.size} done")
-            }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val top = insets.getTop(density)
+        val bottomBar = insets.getBottom(density) + with(density) { 90.dp.toPx() }
+        val scale = minOf(width / map.mapWidth.toFloat(), maxOf(density.density * 1.5f, height / 240f))
+        val left = (width - map.mapWidth * scale) / 2f
+        val worldHeight = (terrain.height * scale).roundToInt()
+        val focus = maxOf(height * .36f, bottomBar + 44 * scale)
+            .coerceAtMost(height - top - 75 * scale)
+        val destination = (map.fromBottom(current) * scale - focus).roundToInt().coerceAtLeast(0)
+        val scroll = rememberScrollState(initial = destination)
+        val hudTop = top + 6 * scale
 
-            Spacer(modifier = Modifier.height(12.dp))
-            GamifiedXpHud(progress = progress)
-            Spacer(modifier = Modifier.height(16.dp))
+        val viewport = TrailViewport(left, scale, height, hudTop, focus)
+        val statusShade = remember(hudTop) {
+            Brush.verticalGradient(listOf(Color(0xCCFFFAE5), Color.Transparent), endY = hudTop)
+        }
 
-            // Bold Amber featured lesson hero card
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(Color(0xFFFFC15A))
-                    .clickable { onOpenLesson(featured) }
-                    .padding(20.dp)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(shape = RoundedCornerShape(12.dp), color = charcoal) {
-                            Text(
-                                text = "NEXT QUEST · +30 XP",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (featured.id in progress.completedLessonIds) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Completed", tint = charcoal)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    Text(
-                        text = featured.title,
-                        color = charcoal,
-                        fontSize = 27.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = featured.subtitle,
-                        color = charcoal.copy(alpha = 0.76f),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color.White
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Start lesson",
-                                color = charcoal,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(charcoal),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(22.dp))
-            Text("All 6 Bengaluru Situations", color = charcoal, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                others.forEach { lesson ->
-                    val completed = lesson.id in progress.completedLessonIds
-                    val icon = when (lesson.situation) {
-                        "Auto" -> Icons.Rounded.ElectricRickshaw
-                        "Cab" -> Icons.Rounded.DirectionsCar
-                        "Bus" -> Icons.Rounded.DirectionsBus
-                        "Buying" -> Icons.Rounded.ShoppingBag
-                        "Travelling" -> Icons.Rounded.Explore
-                        else -> Icons.Rounded.LocalShipping
-                    }
-                    val accent = when (lesson.situation) {
-                        "Auto" -> Color(0xFF0E7C73)
-                        "Cab" -> Color(0xFF3B5BDB)
-                        "Bus" -> Color(0xFFF669A8)
-                        "Buying" -> Color(0xFFFFC15A)
-                        "Travelling" -> Color(0xFF17A579)
-                        else -> Color(0xFF8C52F5)
-                    }
-                    SolidCard(
-                        onClick = { onOpenLesson(lesson) },
-                        containerColor = if (completed) Color(0xFFE7FAF4) else Color.White,
-                        borderColor = if (completed) Color(0xFF8BE2CB) else Color(0xFFE7E6EE),
-                        contentPadding = PaddingValues(14.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(accent),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    icon,
-                                    contentDescription = null,
-                                    tint = if (lesson.situation == "Buying") charcoal else Color.White
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(lesson.title, color = charcoal, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(lesson.subtitle, color = Color(0xFF7B7A85), fontSize = 13.sp)
-                            }
-                            if (completed) {
-                                Icon(Icons.Rounded.CheckCircle, contentDescription = "Done", tint = Color(0xFF0E7C73))
-                            } else {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = Color(0xFF7B7A85)
-                                )
-                            }
-                        }
-                    }
-                }
+        // This state survives a round trip through the player. Only a new completion
+        // on the main route should move the camera away from a hand-scrolled position.
+        var previous by rememberSaveable { mutableFloatStateOf(if (current == 0) -.46f else current.toFloat()) }
+        val walker = remember { Animatable(previous) }
+        LaunchedEffect(current) {
+            if (previous != current.toFloat()) {
+                val duration = (1250 * (current - previous)).roundToInt().coerceIn(750, 2800)
+                if (previous >= 0f) launch { scroll.animateScrollTo(destination, tween(duration)) }
+                walker.animateTo(current.toFloat(), tween(duration, easing = LinearEasing))
+                previous = current.toFloat()
             }
         }
+        val clock by rememberInfiniteTransition(label = "Trail").animateFloat(
+            0f, 24f,
+            infiniteRepeatable(tween(3000, easing = LinearEasing)),
+            label = "Walking, butterflies and glints"
+        )
+
+        val frame by remember { derivedStateOf { clock.toInt() } }
+
+        // Draw just the viewport. The transparent, reverse-scrolling layer below gives
+        // every painted stop a real Compose button, hit area and accessibility label.
+        Canvas(Modifier.fillMaxSize()) {
+            drawIntoCanvas { canvas ->
+                map.draw(canvas.nativeCanvas, viewport, scroll.value, walker.value, frame, trail)
+            }
+            drawRect(statusShade, size = Size(size.width, hudTop))
+        }
+        Box(
+            Modifier.fillMaxWidth()
+                .verticalScroll(scroll, reverseScrolling = true)
+                .height(with(density) { worldHeight.toDp() })
+        ) {
+            lessons.forEachIndexed { index, lesson ->
+                val active = index == current
+                val hitBox = map.hitBox(index, active, lesson.title)
+                val state = when {
+                    trail.done[index] -> "Completed"
+                    active -> "Current lesson"
+                    else -> "Lesson"
+                }
+                Box(
+                    Modifier.offset {
+                        IntOffset(
+                            (left + hitBox.left * scale).roundToInt(),
+                            worldHeight + (hitBox.top * scale).roundToInt()
+                        )
+                    }.size(
+                        with(density) { (hitBox.width() * scale).toDp() },
+                        with(density) { (hitBox.height() * scale).toDp() }
+                    ).semantics {
+                        contentDescription = "$state ${index + 1} of ${lessons.size}, " +
+                            "${map.area(index)}, ${lesson.title}"
+                    }.clickable(role = Role.Button, onClickLabel = "Open lesson") { onOpenLesson(lesson) }
+                )
+            }
+        }
+        Box(
+            Modifier.offset {
+                IntOffset((left + map.counterX(trail.completed) * scale).roundToInt(), hudTop.roundToInt())
+            }.size(
+                with(density) { (map.counterWidth(trail.completed) * scale).toDp() },
+                with(density) { (28 * scale).toDp().coerceAtLeast(48.dp) }
+            ).semantics {
+                contentDescription = "${trail.completed} of ${lessons.size} lessons completed"
+            }.clickable(role = Role.Button, onClickLabel = "Return to ${lessons[current].title}") {
+                scope.launch { scroll.animateScrollTo(destination) }
+            }
+        )
     }
 }

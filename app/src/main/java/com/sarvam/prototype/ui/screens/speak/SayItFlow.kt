@@ -134,7 +134,7 @@ fun SayItFlowScreen(
                     roman = roman
                 )
                 onAwardXp(10, situation)
-                statusMessage = "+10 XP · Translated via Sarvam Mayura (${res.latencyMs} ms)"
+                statusMessage = "+10 XP · Ready to play or show!"
             }.onFailure { err ->
                 statusMessage = err.message ?: "Translation failed"
             }
@@ -162,7 +162,7 @@ fun SayItFlowScreen(
                     }
                 )
             }.onFailure { err ->
-                statusMessage = err.message ?: "Bulbul TTS failed"
+                statusMessage = err.message ?: "Unable to play audio"
             }
         }
     }
@@ -181,7 +181,7 @@ fun SayItFlowScreen(
             isDictating = false
             rec.onSuccess { wav ->
                 loading = true
-                statusMessage = "Polishing with Sarvam Dictate..."
+                statusMessage = "Polishing your speech..."
                 val dictated = apiClient.dictate(
                     audioFile = wav,
                     model = "dictate-v1",
@@ -329,7 +329,7 @@ fun SayItFlowScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Calling Sarvam Mayura + Transliterate...", style = MaterialTheme.typography.bodyMedium)
+                    Text("Translating to Kannada...", style = MaterialTheme.typography.bodyMedium)
                 }
             }
 

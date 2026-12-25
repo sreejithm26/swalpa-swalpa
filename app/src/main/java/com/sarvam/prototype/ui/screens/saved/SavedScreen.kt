@@ -349,6 +349,7 @@ fun SavedScreen(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 }

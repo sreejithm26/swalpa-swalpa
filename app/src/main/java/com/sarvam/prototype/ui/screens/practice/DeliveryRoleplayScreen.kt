@@ -149,7 +149,7 @@ fun DeliveryRoleplayScreen(
 
         scope.launch {
             busy = true
-            statusNote = "Checking with Sarvam 105B..."
+            statusNote = "Checking your reply..."
             val prompt = if (currentTurn == DeliveryCallStage.TURN_1) {
                 "Learner is practising '${scenario.title}' in Bengaluru. Goal: '${scenario.turn1Goal}'. Learner answered: \"$trimmed\". Reply with a concise 4-7 word summary like '${scenario.turn1DefaultSummary}'."
             } else {
@@ -198,7 +198,7 @@ fun DeliveryRoleplayScreen(
             isRecording = false
             rec.onSuccess { wav ->
                 busy = true
-                statusNote = "Transcribing with Saaras..."
+                statusNote = "Understanding your reply..."
                 val stt = apiClient.speechToText(wav, model = "saaras:v4", mode = "transcribe")
                 busy = false
                 stt.onSuccess { s ->

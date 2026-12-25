@@ -110,7 +110,7 @@ fun SavedVariationScreen(
         val trimmed = answer.trim()
         if (trimmed.isEmpty()) return
         scope.launch {
-            feedback = "Checking with Sarvam 105B..."
+            feedback = "Checking your answer..."
             val res = apiClient.chatCompletions(
                 messages = listOf(
                     JSONObject().put("role", "user").put(

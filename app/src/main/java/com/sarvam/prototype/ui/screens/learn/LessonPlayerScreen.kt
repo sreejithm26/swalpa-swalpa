@@ -1,5 +1,6 @@
 package com.sarvam.prototype.ui.screens.learn
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,6 +70,7 @@ fun LessonPlayerScreen(
     var status by remember { mutableStateOf<String?>(null) }
 
     val currentSwap = lesson.swapOptions[selectedSwapIndex]
+    BackHandler(onBack = onExit)
 
     fun speak(kannadaText: String, pace: Float) {
         scope.launch {
