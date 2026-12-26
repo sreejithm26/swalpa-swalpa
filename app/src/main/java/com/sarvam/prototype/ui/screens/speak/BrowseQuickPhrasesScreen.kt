@@ -1,7 +1,7 @@
 package com.sarvam.prototype.ui.screens.speak
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import com.sarvam.prototype.ui.components.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,12 +45,6 @@ import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.data.BengaluruPhraseCatalog
 import com.sarvam.prototype.data.SarvamApiClient
 import com.sarvam.prototype.data.SavedPhrase
-import com.sarvam.prototype.ui.components.BoldVioletButton
-import com.sarvam.prototype.ui.components.MinimalChipGroup
-import com.sarvam.prototype.ui.components.MinimalTopBar
-import com.sarvam.prototype.ui.components.SwalpaPatternBackground
-import com.sarvam.prototype.ui.components.XpRewardBadge
-import kotlinx.coroutines.launch
 
 @Composable
 fun BrowseQuickPhrasesScreen(
@@ -62,37 +54,26 @@ fun BrowseQuickPhrasesScreen(
     savedPhrases: List<SavedPhrase>,
     onToggleSave: (SavedPhrase) -> Unit,
     onShowFullscreen: (SavedPhrase) -> Unit,
-    onAwardXp: (Int, String) -> Unit,
     onSaySomethingElse: (String) -> Unit,
     onOpenHelp: () -> Unit,
     onPractice: (String) -> Unit,
     onBack: () -> Unit
 ) {
-    val charcoal = Color(0xFF141417)
-    val scope = rememberCoroutineScope()
+    val charcoal = TrailInk
+    val speech = rememberSpeechControls(apiClient, audioPlayer) { _, _ -> }
     var situation by rememberSaveable { mutableStateOf(initialSituation) }
     var selectedPhraseId by remember { mutableStateOf<String?>(null) }
-    var status by remember { mutableStateOf<String?>(null) }
 
-    val phrases = BengaluruPhraseCatalog.defaultSavedPhrases.filter { it.situation == situation }
+    var more by rememberSaveable(situation) { mutableStateOf(false) }
+    val starter = BengaluruPhraseCatalog.defaultSavedPhrases.filter { it.situation == situation }
+    val phrases = if (!more) starter else (starter + com.sarvam.prototype.data.phraseBook.filter {
+        it.situation == situation && !it.id.startsWith("intro_")
+    }).distinctBy { it.kannada }
     val heading = BengaluruPhraseCatalog.headingForSituation(situation)
 
     fun playPhrase(phrase: SavedPhrase) {
         selectedPhraseId = phrase.id
-        scope.launch {
-            status = null
-            apiClient.textToSpeech(
-                text = phrase.kannada,
-                languageCode = "kn-IN",
-                model = "bulbul:v3",
-                speaker = "shubh"
-            ).onSuccess { res ->
-                onAwardXp(5, situation)
-                audioPlayer.playBase64Wav(res.base64Wav)
-            }.onFailure { err ->
-                status = err.message
-            }
-        }
+        speech.play(phrase.kannada)
     }
 
     SwalpaPatternBackground {
@@ -124,20 +105,18 @@ fun BrowseQuickPhrasesScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().trailCard(Mango).padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(heading, color = charcoal, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Tap a card to hear it, or show & save.", color = Color(0xFF7B7A85), fontSize = 13.sp)
+                Column(Modifier.weight(1f)) {
+                    EyebrowLabel("${phrases.size} phrases  ·  Tap to hear", color = TrailInk)
+                    Text(heading, color = TrailInk, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black)
                 }
-                XpRewardBadge("+5 XP / play")
+                PixelIcon(situationIcon(situation), 68.dp)
             }
-
-            TextButton(onClick = { onPractice(situation) }) {
-                Text("Practise this conversation →", fontWeight = FontWeight.Bold)
-            }
+            Spacer(Modifier.height(12.dp))
+            TrailButton("Practise this conversation", { onPractice(situation) }, Modifier.fillMaxWidth(), compact = true)
+            Spacer(Modifier.height(16.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 phrases.forEachIndexed { index, phrase ->
                     val isSelected = selectedPhraseId == phrase.id
@@ -146,33 +125,32 @@ fun BrowseQuickPhrasesScreen(
                         0 -> Color(0xFFBEAFFF)
                         1 -> Color(0xFFFFC15A)
                         2 -> Color(0xFF9FB8FF)
-                        else -> Color(0xFFF669A8)
+                        else -> Mint
                     }
 
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { playPhrase(phrase) },
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) accent else Color.White,
                         border = BorderStroke(
                             width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) charcoal else Color(0xFFE7E6EE)
+                            color = if (isSelected) charcoal else Outline
                         )
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isSelected) Color.White else accent),
+                                    .trailCard(if (isSelected) Color.White else accent, 12.dp, depth = 2.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                if (isSelected && speech.playing) SoundBars(true, Modifier.width(24.dp)) else Icon(
                                     Icons.AutoMirrored.Rounded.VolumeUp,
                                     contentDescription = "Play",
                                     tint = charcoal,
@@ -181,21 +159,10 @@ fun BrowseQuickPhrasesScreen(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(phrase.english, color = charcoal, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Text(
-                                    phrase.kannada,
-                                    fontSize = 14.sp,
-                                    color = if (isSelected) charcoal.copy(alpha = 0.85f) else Color(0xFF0E7C73),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    phrase.roman,
-                                    color = if (isSelected) charcoal.copy(alpha = 0.72f) else Color(0xFF7B7A85),
-                                    fontSize = 12.sp
-                                )
+                                com.sarvam.prototype.ui.components.Reading(phrase.kannada, phrase.roman, phrase.english, compact = true)
                             }
                             IconButton(
-                                onClick = { onShowFullscreen(phrase) },
+                                onClick = { speech.silence(); onShowFullscreen(phrase) },
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(Icons.Rounded.Fullscreen, contentDescription = "Show full screen", tint = charcoal, modifier = Modifier.size(20.dp))
@@ -216,7 +183,8 @@ fun BrowseQuickPhrasesScreen(
                 }
             }
 
-            status?.let {
+            TextButton(onClick = { more = !more }) { Text(if (more) "Show fewer phrases" else "More phrases") }
+            speech.error?.let {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(it, color = Color(0xFFD6286B), fontSize = 13.sp)
             }
@@ -224,7 +192,7 @@ fun BrowseQuickPhrasesScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             BoldVioletButton(
-                text = "Say something else",
+                text = "Translate another phrase",
                 icon = Icons.Rounded.Edit,
                 onClick = { onSaySomethingElse(situation) }
             )

@@ -6,16 +6,19 @@
 
 ---
 
-## Key Features
+## Using Swalpa
 
-- **Home**: Track XP, level and daily goal. Start a lesson, translate a new phrase or open live two-way talk. Six Bengaluru situations link quick phrases to practice.
-- **Translate**: Start blank, type or speak in English or Kannada, then play, save, show or continue the translation in Live talk. Common lesson and phrase-book lines work locally.
-- **Live talk**: Take turns with separate English and Kannada microphone buttons or type each line. Read or play the translation and keep the conversation going.
-- **Quick phrases**: Browse six Bengaluru situations, hear curated phrases, save them and start the matching open practice.
-- **Learn**: Follow a 30-stop illustrated Bengaluru route with 52 short lessons across counting, money, everyday basics, slang and local situations. Filter the lesson index, hear Kannada at normal or slow speed, save words and earn XP for correct quizzes.
-- **Practice**: Choose a Bengaluru scenario or describe your own. Speak or type each turn in an ongoing Kannada conversation. Use hints and phrase suggestions as needed. Price listening and phrase variation drills are also available.
-- **Saved**: Search, play and remove saved phrases. Review translations one by one or open the separate listening drills.
-- **Built-in Sarvam API Lab**: Dedicated test pages for Sarvam 105B, Saaras speech-to-text, Bulbul text-to-speech, Dictate, translation and voice agents.
+- **Home** opens a one-phrase translator, a two-way conversation or one of six Bengaluru phrase libraries. Pick **More phrases** for variations, or jump into practice.
+- **Live talk** translates one turn at a time. Tap a microphone to select the language, then pause or tap Stop. Type instead at any time. Play either language or slow down Kannada.
+- **Learn** follows 30 illustrated stops. Open Lessons to browse 67 lessons across ten chapters. Listen, identify a phrase, arrange words in longer expressions, then try it from memory. Speak or type in Kannada or Roman letters. Matching checks words against the lesson example and does not grade pronunciation. Start the related conversation from the completion screen.
+- **Practice** includes twelve roles and a custom setting. Try Mixed, English or Kannada speech, turn off inline coaching under Hints and review the conversation at the end. Hear a reply trains listening. Catch the price progresses from tens through similar prices to larger fares.
+- **Saved** lets you search, organise bookmarks into collections, and review a filtered selection. Use Preferences for reading order, hidden English meanings, cache controls and developer settings including the API Lab.
+
+## Progress and offline use
+
+A first lesson completion earns 10 XP. A successful scheduled recall earns 5 XP. The review intervals are 1, 3, 7, 14 and 30 days. Misses and revealed answers return to the due queue. A correct listening or price answer earns 5 XP. Completing a roleplay with at least three replies and reported communication feedback earns 10 XP. Translation and playback do not earn XP. The daily goal counts credited learning actions.
+
+The path, phrase library, typed recall and saved items work locally. The app caches recent single translations and previously played library audio in a bounded private cache. Android may evict it. First playback, new translations, speech recognition and roleplay require Sarvam access. Live talk does not add new translations to the cache. Opening a bookmark plays synthesised audio, not a recording of the speaker.
 
 ---
 

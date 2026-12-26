@@ -52,19 +52,19 @@ fun MinimalChipGroup(
             val isSelected = option == selected
             Surface(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable { onSelect(option) },
-                shape = RoundedCornerShape(18.dp),
-                color = if (isSelected) Color(0xFF141417) else Color.White,
+                shape = RoundedCornerShape(12.dp),
+                color = if (isSelected) TrailInk else Color.White,
                 border = BorderStroke(
                     1.dp,
-                    if (isSelected) Color(0xFF141417) else Color(0xFFE7E6EE)
+                    if (isSelected) TrailInk else Outline
                 )
             ) {
                 Text(
                     text = labelMapper(option),
-                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
-                    color = if (isSelected) Color.White else Color(0xFF141417),
+                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
+                    color = if (isSelected) Color.White else TrailInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )

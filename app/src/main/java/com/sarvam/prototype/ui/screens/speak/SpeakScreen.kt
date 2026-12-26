@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FastRewind
@@ -71,6 +70,9 @@ private val situations = listOf(
     SituationTile("Travelling", "Metro & help", R.drawable.home_metro)
 )
 
+internal fun situationIcon(topic: String): Int =
+    situations.firstOrNull { it.title == topic }?.icon ?: R.drawable.home_mic
+
 @Composable
 fun SpeakScreen(
     progress: PlayerProgress,
@@ -80,7 +82,7 @@ fun SpeakScreen(
     onOpenTrail: () -> Unit,
     onOpenAskAgain: () -> Unit,
     onOpenPreferences: () -> Unit,
-    onOpenApiLab: () -> Unit
+    dueCount: Int, onReview: () -> Unit
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -105,7 +107,7 @@ fun SpeakScreen(
                 .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            HomeHeader(progress.levelTitle, onOpenPreferences, onOpenApiLab)
+            HomeHeader(progress.levelTitle, onOpenPreferences, dueCount, onReview)
             DailyGoal(progress, onOpenTrail)
 
             // Keep paired cards the same height even when the text wraps.
@@ -160,25 +162,25 @@ internal fun PixelIcon(@DrawableRes resource: Int, size: Dp) {
 }
 
 @Composable
-private fun HomeHeader(levelTitle: String, onPreferences: () -> Unit, onLab: () -> Unit) {
+private fun HomeHeader(levelTitle: String, onPreferences: () -> Unit, dueCount: Int, onReview: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(42.dp).clip(CircleShape).background(ink)
+            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(11.dp))
                 .clickable(role = Role.Button, onClickLabel = "Preferences", onClick = onPreferences),
             contentAlignment = Alignment.Center
         ) {
-            Text("ಕ", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            com.sarvam.prototype.ui.screens.SaMark(Modifier.size(42.dp))
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text("Swalpa", fontSize = 23.sp, lineHeight = 25.sp, fontWeight = FontWeight.Black, color = ink)
             Text(levelTitle, fontSize = 13.sp, lineHeight = 17.sp, color = secondaryInk)
         }
-        IconButton(onClick = onLab) {
-            Icon(Icons.Outlined.Science, "API Lab", Modifier.size(26.dp), tint = ink)
+        if (dueCount > 0) androidx.compose.material3.TextButton(onClick = onReview) {
+            Text("Review $dueCount", color = Color(0xFF2047D4), fontWeight = FontWeight.Bold)
         }
         IconButton(onClick = onPreferences) {
             Icon(Icons.Outlined.Tune, "Preferences", Modifier.size(26.dp), tint = ink)
@@ -201,7 +203,7 @@ private fun DailyGoal(progress: PlayerProgress, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Daily Goal", fontSize = 23.sp, fontWeight = FontWeight.Black, color = ink)
+                Text("Daily goal", fontSize = 23.sp, fontWeight = FontWeight.Black, color = ink)
                 Spacer(Modifier.width(7.dp))
                 Text("$completed/${progress.dailyGoal}", fontSize = 20.sp, color = secondaryInk)
             }
@@ -238,7 +240,7 @@ private fun DailyGoal(progress: PlayerProgress, onClick: () -> Unit) {
 @Composable
 private fun SayItCard(modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
     ActionCard(
-        "Translate", "Say it in Kannada", "+10 XP", R.drawable.home_mic,
+        "Translate", "One phrase", R.drawable.home_mic,
         amberCard, modifier, compact, onClick
     )
 }
@@ -246,7 +248,7 @@ private fun SayItCard(modifier: Modifier, compact: Boolean, onClick: () -> Unit)
 @Composable
 private fun ConversationCard(modifier: Modifier, compact: Boolean, onClick: () -> Unit) {
     ActionCard(
-        "Live talk", "Two-way translation", "+15 XP", R.drawable.home_headphones,
+        "Live talk", "Take turns", R.drawable.home_headphones,
         periwinkleCard, modifier, compact, onClick
     )
 }
@@ -255,7 +257,6 @@ private fun ConversationCard(modifier: Modifier, compact: Boolean, onClick: () -
 private fun ActionCard(
     title: String,
     subtitle: String,
-    reward: String,
     @DrawableRes icon: Int,
     color: Color,
     modifier: Modifier,
@@ -271,7 +272,7 @@ private fun ActionCard(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             PixelIcon(icon, if (compact) 40.dp else 46.dp)
-            Text(reward, color = ink, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = ink)
         }
         Column(Modifier.padding(top = 10.dp)) {
             Text(

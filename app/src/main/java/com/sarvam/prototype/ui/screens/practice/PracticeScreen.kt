@@ -20,13 +20,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sarvam.prototype.R
-import com.sarvam.prototype.data.RoleplayScenario
-import com.sarvam.prototype.data.practiceScenarios
-import com.sarvam.prototype.ui.components.PrimaryPillButton
+import com.sarvam.prototype.data.*
+import com.sarvam.prototype.ui.components.*
 import com.sarvam.prototype.ui.screens.speak.PixelIcon
 
 @Composable
 fun PracticeScreen(
+    progress: PlayerProgress,
+    onListen: () -> Unit,
     onStartRoleplay: (RoleplayScenario) -> Unit,
     onStartPriceDrill: () -> Unit,
     onStartVariations: () -> Unit,
@@ -34,6 +35,10 @@ fun PracticeScreen(
 ) {
     var create by rememberSaveable { mutableStateOf(false) }
     var custom by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("All") }
+    val related = remember(progress.completedLessonIds) {
+        trailStops.flatten().filter { it.id in progress.completedLessonIds }.groupBy { it.practiceFor(it.phrases().first()).title }
+    }
     LazyColumn(
         Modifier.fillMaxSize().background(Color.White).navigationBarsPadding().imePadding(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 112.dp)
@@ -44,10 +49,12 @@ fun PracticeScreen(
             Text("Talk with an AI partner in Kannada. Choose a scene or make your own.", color = Color.DarkGray)
             Spacer(Modifier.height(20.dp))
             Column(
-                Modifier.fillMaxWidth().background(Color(0xFF9FB8FF), RoundedCornerShape(22.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().trailCard(Sky).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(Modifier.fillMaxWidth().clickable { create = !create }, verticalAlignment = Alignment.CenterVertically) {
+                    Sprite(TrailSprite.BIRD, 40.dp)
+                    Spacer(Modifier.width(12.dp))
                     Text("Create a scenario", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Black)
                     Icon(if (create) Icons.Rounded.Close else Icons.Rounded.Add, if (create) "Close" else "Create")
                 }
@@ -66,10 +73,17 @@ fun PracticeScreen(
                     })
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DrillTile("Hear a reply", Lilac, onListen) { PixelIcon(R.drawable.home_headphones, 36.dp) }
+                DrillTile("Catch the price", Mango, onStartPriceDrill) { Sprite(TrailSprite.RUPEE, 36.dp) }
+            }
             Spacer(Modifier.height(22.dp))
             Text("Bengaluru scenarios", fontSize = 21.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.height(10.dp))
+            MinimalChipGroup(listOf("All") + practiceScenarios.map { it.guide.group }.distinct(), category, { category = it })
         }
-        items(practiceScenarios, key = { it.title }) { scenario ->
+        items(practiceScenarios.filter { category == "All" || it.guide.group == category }, key = { it.title }) { scenario ->
             val icon = when (scenario.situation) {
                 "Delivery" -> R.drawable.home_parcel
                 "Auto" -> R.drawable.home_auto
@@ -86,6 +100,17 @@ fun PracticeScreen(
                 PixelIcon(icon, 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(scenario.title, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    val lessons = related[scenario.title].orEmpty()
+                    val sessions = com.sarvam.prototype.ui.components.LocalStudy.current.count("scenario:" + scenario.title)
+                    val detail = when {
+                        sessions == 1 -> " · 1 session completed"
+                        sessions > 1 -> " · $sessions sessions completed"
+                        lessons.size == 1 -> " · 1 lesson completed"
+                        lessons.isNotEmpty() -> " · ${lessons.size} lessons completed"
+                        else -> ""
+                    }
+                    Text(scenario.guide.level + detail,
+                        color = Color(0xFF06534D), fontSize = 12.sp)
                     Text(scenario.context, fontSize = 13.sp, lineHeight = 18.sp, color = Color.DarkGray)
                 }
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
@@ -96,9 +121,21 @@ fun PracticeScreen(
             Spacer(Modifier.height(22.dp))
             Text("Quick drills", fontSize = 21.sp, fontWeight = FontWeight.Black)
             Spacer(Modifier.height(12.dp))
-            PrimaryPillButton("Catch the price", onClick = onStartPriceDrill)
-            TextButton(onClick = onStartVariations, modifier = Modifier.fillMaxWidth()) { Text("Listen and reply") }
-            TextButton(onClick = onOpenSavedTab, modifier = Modifier.fillMaxWidth()) { Text("Review saved phrases") }
+            TrailButton("Listen and reply", onStartVariations, Modifier.fillMaxWidth(), fill = Mint)
+            Spacer(Modifier.height(10.dp))
+            SecondaryPillButton("Review saved phrases", onOpenSavedTab)
         }
+    }
+}
+
+@Composable
+private fun RowScope.DrillTile(title: String, tint: Color, start: () -> Unit, icon: @Composable () -> Unit) {
+    Column(Modifier.weight(1f).fillMaxHeight().trailCard(tint).clickable(onClick = start).padding(14.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            icon()
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = TrailInk)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Black, color = TrailInk)
     }
 }

@@ -122,7 +122,101 @@ private val essentials = mapOf(
         "ಸೀನ್ ಇಲ್ಲ.|Scene illa.|No problem.")
 )
 
-// Keep IDs and map positions independent of the number of lessons at each stop.
-internal val trailStops = bengaluruTrail.flatMap { area ->
-    area.lessons.map { main -> listOfNotNull(essentials[main.id], main) }
+// Build a complete set of compound numbers with a consistent spoken stem for each decade.
+private val stems = listOf("ಇಪ್ಪತ್ತ" to "Ippatt", "ಮೂವತ್ತ" to "Moovatt", "ನಲವತ್ತ" to "Nalavatt",
+    "ಐವತ್ತ" to "Aivatt", "ಅರವತ್ತ" to "Aravatt", "ಎಪ್ಪತ್ತ" to "Eppatt",
+    "ಎಂಬತ್ತ" to "Embatt", "ತೊಂಬತ್ತ" to "Tombatt")
+private val endings = listOf("ೊಂದು" to "ondu", "ೆರಡು" to "eradu", "ಮೂರು" to "amooru",
+    "ನಾಲ್ಕು" to "anaalku", "ೈದು" to "aidu", "ಾರು" to "aaru", "ೇಳು" to "elu", "ೆಂಟು" to "entu", "ೊಂಬತ್ತು" to "ombattu")
+
+internal fun numberWord(value: Int): Pair<String, String> {
+    val (kn, roman) = stems[value / 10 - 2]
+    if (value % 10 == 0) return kn + "ು" to roman + "u"
+    val (tail, sound) = endings[value % 10 - 1]
+    return kn + tail to roman + sound
+}
+
+private val compounds = stems.indices.map { index ->
+    val start = (index + 2) * 10
+    val target = start + listOf(5, 2, 8, 1, 6, 9, 4, 7)[index]
+    val options = (1..9).map { unit ->
+        val n = start + unit
+        val (kn, roman) = numberWord(n)
+        SwapWordOption(n.toString(), kn, roman, n.toString(),
+            "${numberWord(start).second} means $start. Listen to how the ending changes when you add $unit. For ₹$n, say $roman roopaayi.")
+    }
+    lesson("numbers_$start", "${start + 1} to ${start + 9}", "Counting",
+        "Your ticket number is $target. Which number should you listen for?", target.toString(), *options.toTypedArray())
+}
+
+private val extra = mapOf(
+    "trail_which" to words("building", "At the gate", "Delivery",
+        "Use -i to make a polite request. You’ll often hear English words like call and security.",
+        "You won’t be home. Ask the rider to leave the parcel with security.", "Leave it with security.",
+        "ಬಂದಾಗ ಕಾಲ್ ಮಾಡಿ.|Bandaaga call maadi.|Call when you arrive.",
+        "ಸೆಕ್ಯೂರಿಟಿ ಹತ್ರ ಕೊಡಿ.|Security hatra kodi.|Leave it with security.",
+        "ಕೆಳಗೆ ಬರ್ತೀನಿ.|Kelage barteeni.|I’m coming downstairs.",
+        "ಲೊಕೇಷನ್ ಕಳಿಸಿ.|Location kalisi.|Please share your location.",
+        "ಮೇನ್ ಗೇಟ್ ಹತ್ರ ಕಾಯಿರಿ.|Main gate hatra kaayiri.|Wait near the main gate."),
+    "trail_wait" to words("house", "At home", "Daily life",
+        "Bandilla means hasn’t come. Use yaavaaga to ask when.",
+        "The water hasn’t come. Tell your neighbour.", "There’s no water supply.",
+        "ನೀರು ಬಂದಿಲ್ಲ.|Neeru bandilla.|There’s no water supply.",
+        "ಕರೆಂಟ್ ಯಾವಾಗ ಬರುತ್ತೆ?|Current yaavaaga barutte?|When will the power come back?",
+        "ಬಾಡಿಗೆ ಯಾವಾಗ ಕೊಡಬೇಕು?|Baadige yaavaaga kodabeku?|When is rent due?"),
+    "trail_arrival" to words("delay", "Running late", "Time",
+        "Use a time plus -ge for an appointment. Late aagutte is a common mix of English and Kannada.",
+        "Warn a friend you’re delayed by ten minutes.", "I’ll be ten minutes late.",
+        "ಹತ್ತು ನಿಮಿಷ ಲೇಟ್ ಆಗುತ್ತೆ.|Hattu nimisha late aagutte.|I’ll be ten minutes late.",
+        "ಆರು ಗಂಟೆಗೆ ಬರ್ತೀನಿ.|Aaru gantege barteeni.|I’ll come at six.",
+        "ಸ್ವಲ್ಪ ಹೊತ್ತು ಕಾಯ್ತೀರಾ?|Swalpa hottu kaayteeraa?|Could you wait a little?"),
+    "trail_hours" to words("days", "Plan a day", "Time",
+        "Combine a day with a time of day. Naale beligge means tomorrow morning.",
+        "Ask whether the office is open on Sunday.", "Is it open on Sunday?",
+        "ಭಾನುವಾರ ತೆರೆದಿರುತ್ತಾ?|Bhaanuvaara terediruttaa?|Is it open on Sunday?",
+        "ನಾಳೆ ಬೆಳಗ್ಗೆ ಬರ್ತೀನಿ.|Naale beligge barteeni.|I’ll come tomorrow morning.",
+        "ಇವತ್ತು ಸಂಜೆ ಸಿಗೋಣ.|Ivattu sanje sigona.|Let’s meet this evening."),
+    "trail_tomorrow" to words("friends", "With friends", "Slang",
+        "These are for close friends. Say banni or hogona to someone you don’t know well.",
+        "A friend suggests a café you like. Agree enthusiastically.", "Great idea!",
+        "ಸೂಪರ್ ಐಡಿಯಾ!|Super idea!|Great idea!",
+        "ಆರಾಮಾ?|Aaraamaa?|Doing okay?",
+        "ಏನ್ ಮಾಡ್ತಿದ್ದೀಯಾ?|En maadtiddeeyaa?|What are you up to?"),
+    "trail_speak" to words("introduce", "Meet someone", "Basics",
+        "Use nimma with strangers. Replace Asha with your name.",
+        "Ask a new neighbour their name respectfully.", "What’s your name?",
+        "ನಿಮ್ಮ ಹೆಸರೇನು?|Nimma hesarenu?|What’s your name?",
+        "ನನ್ನ ಹೆಸರು ಆಶಾ.|Nanna hesaru Asha.|My name is Asha.",
+        "ನಾನು ಇಲ್ಲೇ ಇರ್ತೀನಿ.|Naanu ille irteeni.|I live nearby."),
+    "trail_thanks" to words("repair", "Keep talking", "Basics",
+        "These requests help you stay in the conversation when you miss a word or a number.",
+        "You missed the fare. Ask them to write it down.", "Could you write it down?",
+        "ಬರೆದು ಕೊಡ್ತೀರಾ?|Baredu kodteeraa?|Could you write it down?",
+        "ಇದರ ಅರ್ಥ ಏನು?|Idara artha enu?|What does this mean?",
+        "ನಾನು ಸರಿಯಾಗಿ ಹೇಳಿದ್ನಾ?|Naanu sariyaagi helidnaa?|Did I say it correctly?")
+)
+
+// Stops and existing lesson IDs are stable even as the curriculum grows.
+internal val trailStops = bengaluruTrail.flatMap { it.lessons }.mapIndexed { i, main ->
+    listOfNotNull(essentials[main.id], compounds.getOrNull(i - 11), extra[main.id], main)
+}
+
+internal val chapterNames = listOf("First words", "Counting", "Money", "Food & shopping", "Transport",
+    "Directions", "Daily life", "Time", "Social Kannada", "Independent conversations")
+
+internal val LessonStep.chapter: String get() = chapterNames[when {
+    id in listOf("trail_speak", "trail_thanks", "trail_repair", "trail_photo") -> 9
+    id in listOf("trail_time", "trail_hours", "trail_tomorrow") || situation == "Time" -> 7
+    id in listOf("trail_turns", "trail_directions", "trail_distance", "trail_help", "trail_library", "trail_needs") -> 5
+    id in listOf("trail_amount", "trail_entry") || situation == "Buying" -> 3
+    situation == "Counting" -> 1
+    situation == "Money" -> 2
+    situation in listOf("Auto", "Cab", "Bus", "Travelling") -> 4
+    situation in listOf("Delivery", "Daily life") -> 6
+    situation == "Slang" || id == "trail_introduce" -> 8
+    else -> 0
+}]
+
+internal fun LessonStep.phrases() = swapOptions.mapIndexed { i, option ->
+    SavedPhrase("${id}_$i", situation, option.english, option.kannada, option.roman)
 }

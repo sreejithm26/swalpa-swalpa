@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit
  * Lightweight OkHttp REST client for Sarvam AI endpoints.
  */
 class SarvamApiClient(
+    val cache: PhraseCache? = null,
     private val apiKeyProvider: () -> String
 ) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -41,13 +42,15 @@ class SarvamApiClient(
         model: String = "sarvam-105b",
         reasoningEffort: String = "medium",
         tools: JSONArray? = null,
-        temperature: Double? = null
+        temperature: Double? = null,
+        responseFormat: JSONObject? = null
     ): Result<ChatCompletionResult> = withContext(Dispatchers.IO) {
         runCatching {
             val key = requireKey()
             val payload = JSONObject().apply {
                 put("model", model)
                 put("messages", JSONArray(messages))
+                if (responseFormat != null) put("response_format", responseFormat)
                 if (reasoningEffort.isNotBlank()) {
                     put("reasoning_effort", reasoningEffort)
                 }
@@ -157,6 +160,11 @@ class SarvamApiClient(
         pace: Float = 1.0f,
         sampleRate: Int = 22050
     ): Result<TtsResult> = withContext(Dispatchers.IO) {
+        val cacheKey = "$languageCode|$model|$speaker|$pace|$sampleRate|$text"
+        val reusable = languageCode == "kn-IN" && phraseBook.any { it.kannada == text }
+        if (reusable) cache?.read("audio", cacheKey)?.let {
+            return@withContext Result.success(TtsResult(it, null, 0))
+        }
         runCatching {
             val key = requireKey()
             val payload = JSONObject().apply {
@@ -184,6 +192,7 @@ class SarvamApiClient(
             val clip = audios.optString(0, "")
             require(clip.isNotBlank()) { "TTS response returned empty audio array." }
 
+            if (reusable) cache?.write("audio", cacheKey, clip)
             TtsResult(
                 base64Wav = clip,
                 requestId = json.optString("request_id", "").ifBlank { null },

@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0 0H108V108H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="58" android:centerY="64" android:gradientRadius="48">
+                <item android:color="#250856" android:offset="0" />
+                <item android:color="#5211b4" android:offset="0.44" />
+                <item android:color="#9638ed" android:offset="0.67" />
+                <item android:color="#ff65ba" android:offset="0.91" />
+                <item android:color="#ffae69" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:translateY="3">
+        <path android:fillColor="#250955" android:pathData="M36 45H64V36H62V33H65V31H71V34H74V47H72V50H69V52H36Z M48 53H54V54H56V59H54V60H48V59H46V54H48Z M36 76V66H39V63H43V61H54V63H58V66H61V69H64V54H72V72H70V75H67V77H59V75H56V72H53V69H50V68H46V70H44V76Z" />
+    </group>
+    <group android:translateY="1.5">
+        <path android:fillColor="#ffb455" android:pathData="M36 45H64V36H62V33H65V31H71V34H74V47H72V50H69V52H36Z M48 53H54V54H56V59H54V60H48V59H46V54H48Z M36 76V66H39V63H43V61H54V63H58V66H61V69H64V54H72V72H70V75H67V77H59V75H56V72H53V69H50V68H46V70H44V76Z" />
+    </group>
+    <group android:translateY="0">
+        <path android:fillColor="#fffbed" android:pathData="M36 45H64V36H62V33H65V31H71V34H74V47H72V50H69V52H36Z M48 53H54V54H56V59H54V60H48V59H46V54H48Z M36 76V66H39V63H43V61H54V63H58V66H61V69H64V54H72V72H70V75H67V77H59V75H56V72H53V69H50V68H46V70H44V76Z" />
+    </group>
+    <group android:translateY="0">
+        <path android:fillColor="#fff49e" android:pathData="M38 31h2v4h4v2h-4v4h-2v-4h-4v-2h4Z M49 32h3v3h-3Z M78 58h2v3h3v2h-3v3h-2v-3h-3v-2h3Z" />
+    </group>
+</vector>

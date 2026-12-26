@@ -11,6 +11,7 @@ import java.io.File
  */
 class AudioPlayer(private val context: Context) {
 
+    private var clip: File? = null
     private var player: MediaPlayer? = null
 
     fun playBase64Wav(
@@ -24,6 +25,7 @@ class AudioPlayer(private val context: Context) {
         try {
             val audioBytes = Base64.decode(base64Audio, Base64.DEFAULT)
             val tempFile = File.createTempFile("bulbul_", ".wav", context.cacheDir)
+            clip = tempFile
             tempFile.writeBytes(audioBytes)
 
             val mediaPlayer = MediaPlayer().apply {
@@ -61,5 +63,7 @@ class AudioPlayer(private val context: Context) {
             }
         }
         player = null
+        clip?.delete()
+        clip = null
     }
 }

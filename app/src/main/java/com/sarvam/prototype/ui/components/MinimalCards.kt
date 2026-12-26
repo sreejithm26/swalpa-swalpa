@@ -1,7 +1,6 @@
 package com.sarvam.prototype.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -24,12 +22,9 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sarvam.prototype.data.SavedPhrase
-import com.sarvam.prototype.ui.theme.SwalpaColors
 
 @Composable
 fun SolidCard(
@@ -76,7 +70,7 @@ fun SolidCard(
 fun EyebrowLabel(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFF7B7A85)
+    color: Color = Color(0xFF635B79)
 ) {
     Text(
         text = text.uppercase(),
@@ -103,10 +97,9 @@ fun MinimalTopBar(
     ) {
         if (onBack != null) {
             Surface(
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE7E6EE))
+                modifier = Modifier.size(44.dp).trailCard(radius = 13.dp, depth = 2.dp),
+                shape = RoundedCornerShape(13.dp),
+                color = Color.Transparent
             ) {
                 IconButton(onClick = onBack) {
                     Icon(
@@ -121,8 +114,9 @@ fun MinimalTopBar(
         }
         Text(
             text = title,
-            color = Color(0xFF141417),
-            fontSize = 17.sp,
+            color = TrailInk,
+            fontSize = 20.sp,
+            lineHeight = 24.sp,
             fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.weight(1f)
         )
@@ -137,29 +131,9 @@ fun PrimaryPillButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    containerColor: Color = Color(0xFF141417)
+    containerColor: Color = Iris
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(54.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = Color.White,
-            disabledContainerColor = Color(0xFFECECF1),
-            disabledContentColor = Color(0xFF60606A)
-        ),
-        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Text(text = text, fontSize = 15.sp, color = androidx.compose.material3.LocalContentColor.current, fontWeight = FontWeight.Bold)
-    }
+    TrailButton(text, onClick, modifier.fillMaxWidth(), icon, enabled, containerColor)
 }
 
 @Composable
@@ -170,25 +144,7 @@ fun SecondaryPillButton(
     icon: ImageVector? = null,
     enabled: Boolean = true
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(54.dp),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, Color(0xFFE7E6EE)),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color.White,
-            contentColor = Color(0xFF141417)
-        )
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Text(text = text, fontSize = 15.sp, color = androidx.compose.material3.LocalContentColor.current, fontWeight = FontWeight.Bold)
-    }
+    TrailButton(text, onClick, modifier.fillMaxWidth(), icon, enabled, Color.White)
 }
 
 @Composable
@@ -203,15 +159,16 @@ fun KannadaPhraseDisplayCard(
     modifier: Modifier = Modifier,
     showEnglishFirst: Boolean = false
 ) {
-    val charcoal = Color(0xFF141417)
+    val charcoal = TrailInk
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(if (showEnglishFirst) Color(0xFFE2EBFF) else Color(0xFFFFE9C4))
+                .trailCard(if (showEnglishFirst) Color(0xFFDAE6FF) else Color(0xFFFFE6B6))
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                EyebrowLabel(if (showEnglishFirst) "English" else "Kannada", color = TrailInk)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (showEnglishFirst) phrase.english else phrase.kannada,
                     color = charcoal,
@@ -264,52 +221,11 @@ fun KannadaPhraseDisplayCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                modifier = Modifier
-                    .weight(1.25f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable(onClick = onShowFullscreen),
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE7E6EE))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Fullscreen, contentDescription = null, tint = charcoal, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Show full screen", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = charcoal)
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(0.85f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (isSaved) Color(0xFF9FB8FF) else Color(0xFFFFC15A))
-                    .clickable(onClick = onToggleSave),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        contentDescription = "Save",
-                        tint = charcoal,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isSaved) "Saved" else "Save",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = charcoal
-                    )
-                }
-            }
+            TrailButton("Full screen", onShowFullscreen, Modifier.weight(1.22f), Icons.Rounded.Fullscreen,
+                fill = Color.White, compact = true)
+            TrailButton(if (isSaved) "Saved" else "Save", onToggleSave, Modifier.weight(1f),
+                if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                fill = if (isSaved) Mint else Mango, compact = true)
         }
     }
 }
@@ -324,13 +240,13 @@ fun SmallSolidChipButton(
 ) {
     Surface(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         color = backgroundColor
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {

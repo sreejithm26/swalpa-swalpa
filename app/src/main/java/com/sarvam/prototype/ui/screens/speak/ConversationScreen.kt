@@ -1,6 +1,10 @@
 package com.sarvam.prototype.ui.screens.speak
 
 import androidx.activity.compose.BackHandler
+import com.sarvam.prototype.ui.components.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,10 +26,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sarvam.prototype.R
 import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.data.*
-import com.sarvam.prototype.ui.components.MinimalTopBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -48,6 +50,10 @@ fun ConversationScreen(
     firstFromEnglish: Boolean = true,
     showHelpInitially: Boolean = false
 ) {
+    val study = LocalStudy.current
+    var recap by remember { mutableStateOf(false) }
+    var mic by remember { mutableStateOf("Mixed") }
+    var coach by remember { mutableStateOf(true) }
     val practice = scene != null
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -80,19 +86,18 @@ fun ConversationScreen(
         scope.launch {
             try {
                 if (scene == null) {
-                    val result = apiClient.translatePhrase(text, fromEnglish, situation)
+                    val result = apiClient.translatePhrase(text, fromEnglish, situation, cacheResult = false)
                     turns.add(ChatTurn(fromEnglish, result))
                     english = !fromEnglish
-                    onAwardXp(15, result.situation)
                     if (autoPlay) {
                         if (fromEnglish) speech.play(result.kannada)
                         else speech.play(result.english, "en-IN")
                     }
                 } else {
                     val reply = apiClient.practiceReply(scene, turns.toList(), text)
-                    turns.add(ChatTurn(true, said = text, suggestion = reply.suggestion))
+                    turns.add(ChatTurn(true, said = text, suggestion = reply.suggestion, outcome = reply.outcome))
                     turns.add(ChatTurn(false, reply.answer))
-                    if (submitted == 0) onAwardXp(25, scene.situation)
+                    study.log("turns")
                     if (autoPlay) speech.play(reply.answer.kannada)
                 }
                 submitted++
@@ -101,9 +106,7 @@ fun ConversationScreen(
             } catch (e: Exception) {
                 draft = text
                 english = fromEnglish
-                problem = if (e.message?.startsWith("HTTP") == true)
-                    "Couldn’t reach the service. Check your connection or API key and retry."
-                else e.message ?: "Couldn’t get a reply. Try again."
+                problem = if (e.message?.startsWith("No clear reply") == true) e.message else e.userMessage()
             } finally {
                 pending = ""
             }
@@ -112,6 +115,7 @@ fun ConversationScreen(
 
     lateinit var speech: SpeechControls
     speech = rememberSpeechControls(apiClient, audioPlayer) { language, text ->
+        if (practice) study.log("speaking")
         send(text, language == SpeechInput.English, speech)
     }
     val recording = speech.recording
@@ -121,7 +125,56 @@ fun ConversationScreen(
         speech.stop()
         if (submitted > 0 || draft.isNotBlank() || processing) end = true else onBack()
     }
-    BackHandler { exit() }
+    BackHandler { if (recap) recap = false else exit() }
+    if (recap && scene != null) {
+        val mine = turns.filter { it.mine }
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+            MinimalTopBar("Practice recap", { recap = false })
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    CityBanner("$submitted " + (if (submitted == 1) "reply" else "replies"), scene.title, TrailSprite.CUP, win = true)
+                    Spacer(Modifier.height(10.dp))
+                    Text(scene.context)
+                }
+                val outcomes = mine.map { it.outcome }.filter { it.isNotBlank() }.distinct()
+                if (outcomes.isNotEmpty()) item {
+                    Text("What came across · AI feedback", fontWeight = FontWeight.Bold)
+                    outcomes.takeLast(3).forEach { Text("• $it") }
+                }
+                if (outcomes.isEmpty()) item {
+                    Text("What you said", fontWeight = FontWeight.Bold)
+                    mine.takeLast(2).forEach { Text(it.said) }
+                }
+                val suggestions = mine.filter { it.suggestion.isNotBlank() }.takeLast(2)
+                items(suggestions) {
+                    Column(Modifier.fillMaxWidth().trailCard(Color(0xFFFFEAC7)).padding(14.dp)) {
+                        Text(it.said, color = Color.DarkGray)
+                        Text("Try “${it.suggestion}”", fontWeight = FontWeight.Bold)
+                    }
+                }
+                item { Text("Keep practising", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+                val examples = (listOfNotNull(scene.target) + turns.mapNotNull { it.phrase }.asReversed()).distinctBy { it.kannada }.take(2)
+                items(examples) { p ->
+                    Reading(p.kannada, p.roman, p.english, compact = true)
+                    Row {
+                        TextButton(onClick = { speech.play(p.kannada) }) { Text("Listen") }
+                        TextButton(onClick = { onToggleSave(p) }) {
+                            Text(if (savedPhrases.any { it.kannada == p.kannada }) "Remove bookmark" else "Save")
+                        }
+                    }
+                }
+                item { speech.error?.let { Text(it, color = MaterialTheme.colorScheme.error) } }
+            }
+            com.sarvam.prototype.ui.components.PrimaryPillButton("Finish practice", {
+                if (submitted >= 3 && mine.any { it.outcome.isNotBlank() }) {
+                    study.log("scenario:" + scene.title)
+                    onAwardXp(10, scene.situation)
+                }
+                onBack()
+            }, modifier = Modifier.padding(vertical = 12.dp))
+        }
+        return
+    }
     LaunchedEffect(turns.size, pending) {
         if (turns.isNotEmpty() || pending.isNotEmpty()) list.scrollToItem(0)
     }
@@ -136,22 +189,44 @@ fun ConversationScreen(
                 else Icon(Icons.AutoMirrored.Rounded.VolumeOff, "Enable automatic playback")
             }
         }
-        Text(scene?.context ?: "English ↔ Kannada  ·  Take turns speaking",
-            color = Color.DarkGray, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 3,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 6.dp))
+        val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (!keyboard && scene != null) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).trailCard(Lilac, 16.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                PixelIcon(situationIcon(scene.situation), 44.dp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    scene.target?.let { Text("Try “${it.english}”", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
+                    Text(scene.context, color = TrailInk, fontSize = 14.sp, lineHeight = 19.sp)
+                }
+            }
+        }
         if (turns.isEmpty() && pending.isEmpty()) {
-            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                PixelIcon(if (practice) R.drawable.home_mic else R.drawable.home_headphones, 48.dp)
-                Spacer(Modifier.height(16.dp))
-                Text(if (practice) "Start the conversation" else "Who’s speaking?",
-                    fontSize = 22.sp, fontWeight = FontWeight.Black)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (practice) "Speak or type your first line. Use English, Kannada or a mix."
-                    else "Tap the speaker’s language below. Pause or tap stop to hear the translation.",
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color.DarkGray
-                )
+                if (!keyboard) {
+                    Box(Modifier.fillMaxWidth().trailCard(Sky, 22.dp)) {
+                        CityStrip(Modifier.matchParentSize())
+                        Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 16.dp),
+                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Sprite(TrailSprite.HIKER, 92.dp)
+                            Box(Modifier.padding(bottom = 42.dp).trailCard(Color.White, 10.dp, depth = 2.dp)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                if (recording != null || speech.playing) SoundBars(true, Modifier.width(42.dp))
+                                else Icon(Icons.Rounded.SwapHoriz, null, tint = TrailInk)
+                            }
+                            Sprite(TrailSprite.BIRD, 86.dp, bounce = true)
+                        }
+                    }
+                    Spacer(Modifier.height(22.dp))
+                    Text(if (practice) "Start the conversation" else "Who’s speaking?",
+                        fontSize = 24.sp, fontWeight = FontWeight.Black, lineHeight = 30.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (practice) "Speak or type your first line. Use English, Kannada or a mix."
+                        else "Tap the speaker’s language below. Pause or tap stop to hear the translation.",
+                        Modifier.padding(horizontal = 18.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        color = Color.DarkGray)
+                }
             }
         } else {
             LazyColumn(
@@ -162,26 +237,39 @@ fun ConversationScreen(
                     Text(pending, fontWeight = FontWeight.Bold)
                     Text(if (practice) "Getting a reply…" else "Translating…", color = Color.DarkGray)
                 }
-                items(turns.asReversed()) { turn ->
+                items(turns.toList().asReversed()) { turn ->
                     ConversationBubble(
-                        turn, practice, savedPhrases.any { it.kannada == turn.phrase?.kannada },
+                        if (coach) turn else turn.copy(suggestion = ""), practice, savedPhrases.any { it.kannada == turn.phrase?.kannada },
                         onSave = onToggleSave,
+                        onEnglish = { speech.play(it.english, "en-IN") },
                         onShow = { speech.silence(); onShowFullscreen(it) },
                         onPlay = { phrase, slow ->
-                            if (!practice && !turn.mine && !slow) speech.play(phrase.english, "en-IN")
-                            else speech.play(phrase.kannada, pace = if (slow) .78f else 1f)
+                            speech.play(phrase.kannada, pace = if (slow) .78f else 1f)
                         }
                     )
+                }
+                if (practice && turns.size == 1 && submitted == 0 && !keyboard && !busy) {
+                    item { StreetScene(situation) }
                 }
             }
         }
         (problem ?: speech.error)?.let {
             Text(it, color = MaterialTheme.colorScheme.error, maxLines = 3, fontSize = 13.sp, lineHeight = 18.sp)
         }
-        if (speech.transcribing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (problem != null && draft.isNotBlank()) TextButton(enabled = !busy, onClick = { send(draft, english, speech) }) {
+            Text("Retry this message")
+        }
+        if (speech.transcribing) {
+            Text("Transcribing…")
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        } else if (recording != null) Text("Listening… pause or tap Stop", color = Color(0xFF06534D))
+        if (practice && !busy && draft.isBlank()) {
+            MinimalChipGroup(listOf("Mixed", "Kannada", "English"), mic, { mic = it })
+            Spacer(Modifier.height(10.dp))
+        }
         if (!practice) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (english) "Typing in English" else "Typing in Kannada",
+                Text(if (english) "Next · English" else "Next · Kannada",
                     Modifier.weight(1f), fontSize = 13.sp, color = Color.DarkGray)
                 TextButton(onClick = { english = !english }, enabled = !busy) {
                     Icon(Icons.Rounded.SwapHoriz, null)
@@ -192,6 +280,7 @@ fun ConversationScreen(
         OutlinedTextField(
             value = draft, onValueChange = { draft = it; problem = null; speech.error = null },
             enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = TrailInk),
             maxLines = 3,
             placeholder = { Text(if (practice) "Type your reply" else "Type a phrase") },
             trailingIcon = {
@@ -201,27 +290,21 @@ fun ConversationScreen(
             }
         )
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val languages = if (practice) listOf(SpeechInput.Practice) else listOf(SpeechInput.English, SpeechInput.Kannada)
+            val languages = if (practice) listOf(when (mic) { "English" -> SpeechInput.English; "Kannada" -> SpeechInput.Kannada; else -> SpeechInput.Practice }) else listOf(SpeechInput.English, SpeechInput.Kannada)
             languages.forEach { language ->
                 val active = recording == language
-                Button(
+                TrailButton(
+                    text = if (active) "Stop" else if (practice) "Speak your reply" else language.name,
                     onClick = {
                         focus.clearFocus()
                         problem = null
                         speech.toggle(language)
                     },
                     enabled = !processing && draft.isBlank() && (recording == null || active),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (active) Color(0xFFFFADA2) else if (language == SpeechInput.Kannada) blue else amber,
-                        contentColor = Color.Black
-                    ),
-                    shape = RoundedCornerShape(18.dp), modifier = Modifier.weight(1f).heightIn(min = 58.dp)
-                ) {
-                    Icon(if (active) Icons.Rounded.Stop else Icons.Rounded.Mic, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (active) "Stop" else if (practice) "Speak your reply" else language.name,
-                        fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
+                    icon = if (active) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                    fill = if (active) Color(0xFFFFADA2) else if (language == SpeechInput.Kannada) blue else amber,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -230,11 +313,23 @@ fun ConversationScreen(
         ModalBottomSheet(onDismissRequest = { help = false }, containerColor = Color.White) {
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
                 item {
-                    Text(if (practice) "Try a reply" else "Ask again", fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Sprite(TrailSprite.BIRD, 46.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(if (practice) "Try a reply" else "Ask again", fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    }
                     Text(if (practice) "Choose a line to edit before sending." else "Tap to play a phrase in Kannada.")
                     speech.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
-                val relevant = if (practice) phraseBook.filter { it.situation == situation }.take(5) else emptyList()
+                if (practice) item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Show tips as I talk", Modifier.weight(1f))
+                        Switch(checked = coach, onCheckedChange = { coach = it })
+                    }
+                }
+                val relevant = if (practice) listOfNotNull(scene?.target) + trailStops.flatten()
+                    .filter { it.practiceFor(it.phrases().first()).title == scene?.title }
+                    .flatMap { it.phrases() }.filter { it.situation != "Counting" }.take(5) else emptyList()
                 items((relevant + BengaluruPhraseCatalog.askAgainPhrases).distinctBy { it.kannada }) { p ->
                     Column(Modifier.fillMaxWidth().clickable {
                         if (practice) { draft = p.roman; help = false }
@@ -253,10 +348,17 @@ fun ConversationScreen(
         }
     }
     if (end) AlertDialog(
+        icon = { Sprite(TrailSprite.BIRD, 54.dp) },
+        containerColor = Color.White,
         onDismissRequest = { end = false },
         title = { Text(if (practice) "End practice?" else "End conversation?") },
-        text = { Text("Only phrases you bookmarked will be kept on this device.") },
-        confirmButton = { TextButton(onClick = onBack) { Text("End") } },
+        text = { Text(if (practice && submitted > 0 && !processing) "Review your replies and save useful phrases before leaving." else "This closes the conversation. Your bookmarks will stay in Saved.") },
+        confirmButton = {
+            val review = practice && submitted > 0 && !processing
+            TextButton(onClick = {
+                if (review) { end = false; recap = true } else onBack()
+            }) { Text(if (review) "View recap" else "End") }
+        },
         dismissButton = { TextButton(onClick = { end = false }) { Text("Keep talking") } }
     )
 }
@@ -264,31 +366,38 @@ fun ConversationScreen(
 @Composable
 private fun ConversationBubble(
     turn: ChatTurn, practice: Boolean, saved: Boolean,
-    onSave: (SavedPhrase) -> Unit, onShow: (SavedPhrase) -> Unit, onPlay: (SavedPhrase, Boolean) -> Unit
+    onSave: (SavedPhrase) -> Unit, onEnglish: (SavedPhrase) -> Unit, onShow: (SavedPhrase) -> Unit, onPlay: (SavedPhrase, Boolean) -> Unit
 ) {
     val phrase = turn.phrase
     val foregroundEnglish = !practice && !turn.mine
     Box(Modifier.fillMaxWidth(), contentAlignment = if (turn.mine) Alignment.CenterEnd else Alignment.CenterStart) {
-        Column(Modifier.fillMaxWidth(.93f).background(
-            if (turn.mine) Color(0xFFFFE7BE) else Color(0xFFE2EBFF), RoundedCornerShape(20.dp)
+        Column(Modifier.fillMaxWidth(.93f).trailCard(
+            if (turn.mine) Color(0xFFFFE3AC) else Color(0xFFD9E5FF), 16.dp, depth = 2.dp
         ).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
             Text(
                 if (practice) { if (turn.mine) "You" else "Practice partner" }
                 else if (turn.mine) "English → Kannada" else "Kannada → English",
-                color = Color.DarkGray, fontWeight = FontWeight.SemiBold, fontSize = 12.sp
+                color = TrailInk, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp
             )
             if (phrase == null) {
                 Text(turn.said, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 if (turn.suggestion.isNotBlank()) Text("Try saying “${turn.suggestion}”", fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
             } else {
-                Text(if (foregroundEnglish) phrase.english else phrase.kannada,
-                    fontSize = 21.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
-                if (phrase.roman.isNotBlank()) Text(phrase.roman, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Text(if (foregroundEnglish) phrase.kannada else phrase.english, color = Color.DarkGray)
+                if (practice) Reading(phrase.kannada, phrase.roman, phrase.english)
+                else {
+                    Text(if (foregroundEnglish) phrase.english else phrase.kannada,
+                        fontSize = 21.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+                    if (phrase.roman.isNotBlank()) Text(phrase.roman, fontSize = 15.sp)
+                    Text(if (foregroundEnglish) phrase.kannada else phrase.english, color = Color.DarkGray)
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { onPlay(phrase, false) }) { Icon(Icons.Rounded.PlayArrow, "Play translation") }
-                    TextButton(onClick = { onPlay(phrase, true) }) { Text("Slow ಕನ್ನಡ") }
+                    if (practice) IconButton(onClick = { onPlay(phrase, false) }) { Icon(Icons.Rounded.PlayArrow, "Play translation") }
+                    else {
+                        TextButton(onClick = { onEnglish(phrase) }, modifier = Modifier.width(46.dp), contentPadding = PaddingValues(0.dp)) { Text("EN") }
+                        TextButton(onClick = { onPlay(phrase, false) }, modifier = Modifier.width(46.dp), contentPadding = PaddingValues(0.dp)) { Text("ಕ") }
+                    }
+                    TextButton(onClick = { onPlay(phrase, true) }) { Text("Slow ಕ") }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { onShow(phrase) }) { Icon(Icons.Rounded.Fullscreen, "Show full screen") }
                     IconButton(onClick = { onSave(phrase) }) {

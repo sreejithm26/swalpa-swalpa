@@ -1,6 +1,6 @@
 package com.sarvam.prototype.ui.screens.speak
 
-import androidx.compose.foundation.background
+import com.sarvam.prototype.ui.components.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -21,10 +21,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,11 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.data.SarvamApiClient
 import com.sarvam.prototype.data.SavedPhrase
-import com.sarvam.prototype.ui.components.BoldVioletButton
-import com.sarvam.prototype.ui.components.MinimalTopBar
-import com.sarvam.prototype.ui.components.SecondaryPillButton
-import com.sarvam.prototype.ui.components.SwalpaPatternBackground
-import kotlinx.coroutines.launch
 
 @Composable
 fun ShowFullscreenOverlay(
@@ -48,8 +41,8 @@ fun ShowFullscreenOverlay(
     onUnderstandReply: () -> Unit,
     onClose: () -> Unit
 ) {
-    val charcoal = Color(0xFF141417)
-    val scope = rememberCoroutineScope()
+    val charcoal = TrailInk
+    val speech = rememberSpeechControls(apiClient, audioPlayer) { _, _ -> }
 
     SwalpaPatternBackground {
         Column(
@@ -75,12 +68,12 @@ fun ShowFullscreenOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(Color(0xFFFFC15A))
-                    .padding(horizontal = 24.dp, vertical = 28.dp)
+                    .trailCard(Mango, 22.dp)
             ) {
+                CityStrip(Modifier.fillMaxWidth().height(62.dp).align(Alignment.BottomCenter))
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 20.dp)
+                        .padding(bottom = 50.dp).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -123,7 +116,7 @@ fun ShowFullscreenOverlay(
 
                     Text(
                         text = "SWALPA · BENGALURU",
-                        color = charcoal.copy(alpha = 0.45f),
+                        color = charcoal.copy(alpha = 0.76f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -134,21 +127,11 @@ fun ShowFullscreenOverlay(
             Spacer(modifier = Modifier.height(18.dp))
 
             BoldVioletButton(
-                text = "Play aloud",
+                text = if (speech.playing) "Playing…" else "Play aloud",
                 icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                onClick = {
-                    scope.launch {
-                        apiClient.textToSpeech(
-                            text = phrase.kannada,
-                            languageCode = "kn-IN",
-                            model = "bulbul:v3",
-                            speaker = "shubh"
-                        ).onSuccess { res ->
-                            audioPlayer.playBase64Wav(res.base64Wav)
-                        }
-                    }
-                }
+                onClick = { speech.play(phrase.kannada) }
             )
+            speech.error?.let { Text(it, color = Color(0xFFD6286B)) }
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -158,19 +141,6 @@ fun ShowFullscreenOverlay(
                 onClick = if (inConversation) onClose else onUnderstandReply
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            TextButton(
-                onClick = onClose,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text(
-                    "Back to my phrase",
-                    color = Color(0xFF7B7A85),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
-                )
-            }
         }
     }
 }

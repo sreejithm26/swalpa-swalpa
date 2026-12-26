@@ -1,346 +1,122 @@
 package com.sarvam.prototype.ui.screens.practice
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sarvam.prototype.audio.AudioPlayer
-import com.sarvam.prototype.data.BengaluruPhraseCatalog
-import com.sarvam.prototype.data.SarvamApiClient
-import com.sarvam.prototype.data.SavedPhrase
-import com.sarvam.prototype.ui.components.BoldVioletButton
-import com.sarvam.prototype.ui.components.MinimalTopBar
-import com.sarvam.prototype.ui.components.SwalpaPatternBackground
-import com.sarvam.prototype.ui.components.XpRewardBadge
-import kotlinx.coroutines.launch
+import com.sarvam.prototype.data.*
+import com.sarvam.prototype.ui.components.*
+import com.sarvam.prototype.ui.screens.speak.rememberSpeechControls
+
+private fun price(n: Int): SavedPhrase {
+    val (kn, roman) = when (n) {
+        100 -> "ನೂರು" to "Nooru"
+        in 101..199 -> numberWord(n - 100).let { "ನೂರ " + it.first to "Noora " + it.second.lowercase() }
+        200 -> "ಇನ್ನೂರು" to "Innooru"
+        500 -> "ಐನೂರು" to "Ainooru"
+        else -> numberWord(n)
+    }
+    return SavedPhrase("price_$n", "Money", "₹$n", "$kn ರೂಪಾಯಿ", "$roman roopaayi")
+}
+
+private val amounts = listOf(
+    listOf(20, 30, 40, 50, 70, 80, 90, 100),
+    listOf(25, 35, 45, 55, 65, 75, 85, 95),
+    listOf(120, 125, 135, 145, 150, 155, 175, 185, 200, 500)
+)
 
 @Composable
 fun PriceDrillScreen(
-    apiClient: SarvamApiClient,
-    audioPlayer: AudioPlayer,
-    onSavePair: (SavedPhrase) -> Unit,
-    onAwardXp: (Int) -> Unit,
-    onExit: () -> Unit
+    apiClient: SarvamApiClient, audioPlayer: AudioPlayer, onSavePair: (SavedPhrase) -> Unit,
+    onAwardXp: (Int) -> Unit, onExit: () -> Unit
 ) {
-    val charcoal = Color(0xFF141417)
-    val scope = rememberCoroutineScope()
-    val drills = BengaluruPhraseCatalog.priceDrills
-    var drillIdx by remember { mutableIntStateOf(0) }
-    var entered by remember { mutableStateOf("") }
-    var inReview by remember { mutableStateOf(false) }
-    var comboStreak by remember { mutableIntStateOf(0) }
-    var pairSaved by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
-
-    val current = drills[drillIdx]
-    androidx.activity.compose.BackHandler(enabled = inReview) { inReview = false }
-
-    fun speakKannada(text: String) {
-        scope.launch {
-            status = null
-            apiClient.textToSpeech(
-                text = text,
-                languageCode = "kn-IN",
-                model = "bulbul:v3",
-                speaker = "shubh"
-            ).onSuccess { res ->
-                audioPlayer.playBase64Wav(res.base64Wav)
-            }.onFailure { err ->
-                status = err.message
+    val study = LocalStudy.current
+    var level by rememberSaveable { mutableIntStateOf((study.count("prices") / 4).coerceAtMost(2)) }
+    var streak by rememberSaveable { mutableIntStateOf(0) }
+    var round by rememberSaveable { mutableIntStateOf(0) }
+    val stages = listOf("Tens", "Similar prices", "Larger fares")
+    val speech = rememberSpeechControls(apiClient, audioPlayer) { _, _ -> }
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 10.dp)) {
+        MinimalTopBar("Catch the price", onExit) { Text("$streak in a row", fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.height(10.dp))
+        MinimalChipGroup(stages, stages[level], {
+            speech.silence()
+            level = stages.indexOf(it)
+            streak = 0
+        })
+        key(round, level) {
+            val options = rememberSaveable { amounts[level].shuffled().take(3).toIntArray() }
+            val amount = rememberSaveable { options.random() }
+            val phrase = price(amount)
+            val context = when {
+                level == 2 -> "Ask an auto driver about the fare."
+                round % 2 == 0 -> "Ask the price of a kilo of tomatoes."
+                else -> "Ask for the total at a café."
             }
-        }
-    }
-
-    SwalpaPatternBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-        ) {
-            if (!inReview) {
-                MinimalTopBar(
-                    title = "Catch the price",
-                    onBack = onExit,
-                    trailingAction = {
-                        TextButton(onClick = onExit) {
-                            Text("Exit", color = charcoal, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "PRACTICE ONLY / NO PAYMENT",
-                        style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFF7B7A85))
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (comboStreak > 0) {
-                            Surface(shape = RoundedCornerShape(10.dp), color = Color(0xFFFFE2EE)) {
-                                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFD6286B), modifier = Modifier.size(14.dp))
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text("${comboStreak}x", color = Color(0xFFD6286B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        XpRewardBadge("+20 XP")
-                    }
+            var heard by remember { mutableStateOf(false) }
+            var input by rememberSaveable { mutableStateOf("") }
+            var submitted by rememberSaveable { mutableStateOf(false) }
+            var saved by rememberSaveable { mutableStateOf(false) }
+            fun check(value: Int) {
+                if (submitted || !heard) return
+                input = value.toString()
+                submitted = true
+                speech.silence()
+                if (value == amount) {
+                    streak++
+                    study.log("prices")
+                    onAwardXp(5)
+                } else streak = 0
+            }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                PromptCard("Round ${round + 1}  ·  ${stages[level]}", context, Mango, TrailSprite.RUPEE)
+                Playback(speech.playing, speech.error) { pace ->
+                    speech.play(phrase.kannada, pace = pace, speaker = if (round % 2 == 0) "shubh" else "ritu") { heard = true }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Periwinkle audio card
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(92.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFF9FB8FF))
-                        .clickable { speakKannada(current.kannada) }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(charcoal),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Play", tint = Color.White, modifier = Modifier.size(26.dp))
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        WaveformBars(modifier = Modifier.weight(1f))
-                    }
-                }
-
-                status?.let {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(it, color = Color(0xFFD6286B), fontSize = 13.sp)
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Text(
-                    "How much did you hear?",
-                    color = charcoal,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "₹${entered.ifEmpty { "0" }}",
-                    fontSize = 40.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = charcoal,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                val rows = listOf(
-                    listOf("1", "2", "3"),
-                    listOf("4", "5", "6"),
-                    listOf("7", "8", "9"),
-                    listOf("Clear", "0", "Delete")
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    rows.forEach { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            row.forEach { key ->
-                                val isAction = key == "Clear" || key == "Delete"
-                                Surface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(54.dp)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .clickable {
-                                            when (key) {
-                                                "Clear" -> entered = ""
-                                                "Delete" -> entered = entered.dropLast(1)
-                                                else -> if (entered.length < 4) entered += key
-                                            }
-                                        },
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = if (isAction) Color(0xFFBEAFFF) else Color.White,
-                                    border = if (isAction) null else BorderStroke(1.dp, Color(0xFFE7E6EE))
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = key,
-                                            fontSize = if (isAction) 14.sp else 19.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = charcoal
-                                        )
-                                    }
-                                }
-                            }
+                if (!submitted) {
+                    Text("How many rupees did you hear?", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    if (level < 2) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        options.forEach { value ->
+                            TrailButton("₹$value", { check(value) }, Modifier.weight(1f), enabled = heard, fill = Mango)
                         }
                     }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-                BoldVioletButton(
-                    text = "Check amount",
-                    icon = Icons.Rounded.Check,
-                    enabled = entered.isNotEmpty(),
-                    onClick = {
-                        val correct = entered.toIntOrNull() == current.amount
-                        if (correct) {
-                            comboStreak += 1
-                            onAwardXp(20)
-                        } else {
-                            comboStreak = 0
-                            onAwardXp(5)
-                        }
-                        pairSaved = false
-                        inReview = true
+                    OutlinedTextField(input, { input = it.filter(Char::isDigit).take(3) }, singleLine = true,
+                        label = { Text("Enter rupees") }, shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = TrailInk), modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    PrimaryPillButton("Check amount", { check(input.toInt()) }, enabled = heard && input.toIntOrNull() != null)
+                } else {
+                    val correct = input == amount.toString()
+                    TrailFeedback(correct, if (correct) "Correct!  +5 XP" else "You entered ₹$input. The price was ₹$amount.")
+                    Reading(phrase.kannada, phrase.roman, phrase.english)
+                    val comparison = input.toIntOrNull()?.takeIf { it != amount && (it in 20..100 || it in 120..199 || it == 200 || it == 500) }
+                        ?: options.first { it != amount }
+                    val other = price(comparison)
+                    TextButton({ speech.play(other.kannada) }) { Text("Compare with ${other.english} · ${other.roman}") }
+                    val advance = streak >= 4 && level < stages.lastIndex
+                    PrimaryPillButton(if (advance) "Next level" else "Next price", {
+                        speech.silence()
+                        if (advance) { level++; streak = 0 }
+                        round++
+                    })
+                    TextButton({ onSavePair(phrase); onSavePair(other); saved = true }, enabled = !saved) {
+                        Text(if (saved) "Both prices saved" else "Save both prices")
                     }
-                )
-            } else {
-                val isCorrect = entered.toIntOrNull() == current.amount
-                MinimalTopBar(
-                    title = "Price review",
-                    onBack = { inReview = false },
-                    trailingAction = {
-                        TextButton(onClick = onExit) {
-                            Text("Done", color = charcoal, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = buildAnnotatedString {
-                        append(if (isCorrect) "Spot on!\n" else "Listen for the\n")
-                        withStyle(SpanStyle(color = Color(0xFF6E35D8))) {
-                            append(if (isCorrect) "₹${current.amount} (+20 XP)" else "first sound.")
-                        }
-                    },
-                    color = charcoal,
-                    fontSize = 30.sp,
-                    lineHeight = 36.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "You entered ₹${entered.ifEmpty { "0" }}. The shopkeeper said ₹${current.amount}. Compare the two amounts.",
-                    color = Color(0xFF7B7A85),
-                    fontSize = 14.sp
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                PriceCompareCard(
-                    amountText = "₹${current.amount}",
-                    kannada = current.kannada.substringBefore("ರೂಪಾಯಿ").trim(),
-                    roman = current.roman.substringBefore("roopayi").trim(),
-                    cardColor = Color(0xFFFFC15A),
-                    contentColor = charcoal,
-                    onClick = { speakKannada(current.kannada) }
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                val compareItem = drills.firstOrNull { it.amount == entered.toIntOrNull() && it.amount != current.amount }
-                    ?: drills.first { it.amount != current.amount }
-                PriceCompareCard(
-                    amountText = "₹${compareItem.amount}",
-                    kannada = compareItem.kannada.substringBefore("ರೂಪಾಯಿ").trim(),
-                    roman = compareItem.roman.substringBefore("roopayi").trim(),
-                    cardColor = Color(0xFFF669A8),
-                    contentColor = Color.White,
-                    onClick = { speakKannada(compareItem.kannada) }
-                )
-
-                Spacer(modifier = Modifier.height(22.dp))
-                BoldVioletButton(
-                    text = "Try another price",
-                    icon = Icons.Rounded.Replay,
-                    onClick = {
-                        drillIdx = (drillIdx + 1) % drills.size
-                        entered = ""
-                        inReview = false
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-                TextButton(
-                    onClick = {
-                        onSavePair(
-                            SavedPhrase(
-                                id = "price_${current.amount}_${compareItem.amount}",
-                                situation = "Buying",
-                                english = "₹${current.amount} vs ₹${compareItem.amount}",
-                                kannada = "${current.kannada} / ${compareItem.kannada}",
-                                roman = "${current.roman} / ${compareItem.roman}"
-                            )
-                        )
-                        pairSaved = true
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text(
-                        text = if (pairSaved) "Saved pair to My Kannada!" else "Save this pair",
-                        color = if (pairSaved) Color(0xFF0E7C73) else charcoal,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
         }
@@ -348,62 +124,17 @@ fun PriceDrillScreen(
 }
 
 @Composable
-private fun PriceCompareCard(
-    amountText: String,
-    kannada: String,
-    roman: String,
-    cardColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(cardColor)
-            .clickable(onClick = onClick)
-            .padding(20.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(amountText, color = contentColor, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(kannada, color = contentColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Text(roman, color = contentColor.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Play", tint = Color(0xFF141417))
-            }
+internal fun Playback(playing: Boolean, error: String?, play: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth().trailCard(Sky).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Sprite(TrailSprite.BIRD, 54.dp, bounce = playing)
+            SoundBars(playing, Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun WaveformBars(modifier: Modifier = Modifier) {
-    val heights = listOf(12, 22, 16, 30, 18, 36, 24, 42, 26, 34, 18, 28, 16, 24, 14)
-    val charcoal = Color(0xFF141417)
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        heights.forEachIndexed { idx, h ->
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(h.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(if (idx % 2 == 0) charcoal else Color.White)
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TrailButton(if (playing) "Playing…" else "Play reply", { play(1f) }, Modifier.weight(1.5f),
+                Icons.Rounded.PlayArrow, enabled = !playing, fill = TrailInk, compact = true)
+            TrailButton("Slow", { play(.78f) }, Modifier.weight(1f), enabled = !playing, fill = Color.White, compact = true)
         }
+        if (error != null) Text("Audio unavailable. Check your connection or replay a cached line.")
     }
 }

@@ -73,7 +73,7 @@ object BengaluruPhraseCatalog {
         SavedPhrase("p_stop_here", "Auto", "Please stop right here.", "ಇಲ್ಲೇ ನಿಲ್ಲಿಸಿ.", "Ille nillisi."),
         SavedPhrase("p_take_left", "Auto", "Take a left ahead.", "ಮುಂದೆ ಲೆಫ್ಟ್ ತಗೊಳ್ಳಿ.", "Munde left thagolli."),
         SavedPhrase("p_take_right", "Auto", "Take a right ahead.", "ಮುಂದೆ ರೈಟ್ ತಗೊಳ್ಳಿ.", "Munde right thagolli."),
-        SavedPhrase("p_by_meter", "Auto", "Please put the meter.", "ಮೀಟರ್ ಹಾಕಿ.", "Meter haaki."),
+        SavedPhrase("p_by_meter", "Auto", "Please turn on the meter.", "ಮೀಟರ್ ಹಾಕಿ.", "Meter haaki."),
         // Cab
         SavedPhrase("p_cab_pin", "Cab", "I'm at the pickup pin.", "ನಾನು ಪಿಕಪ್ ಪಾಯಿಂಟ್ ಹತ್ರ ಇದ್ದೀನಿ.", "Naanu pickup point hatra iddeeni."),
         SavedPhrase("p_cab_ac", "Cab", "Please turn on the AC.", "ಸ್ವಲ್ಪ ಎಸಿ ಹಾಕಿ.", "Swalpa AC haaki."),
@@ -208,7 +208,7 @@ object BengaluruPhraseCatalog {
             quizPrompt = "You want one BMTC ticket to Indiranagar. What do you tell the conductor?",
             quizChoices = listOf(
                 QuizChoice("ಇಂದಿರಾನಗರಕ್ಕೆ ಒಂದು ಟಿಕೆಟ್ ಕೊಡಿ.", "Indiranagarakke ondu ticket kodi.", "One ticket to Indiranagar please.", true),
-                QuizChoice("ಮೀಟರ್ ಹಾಕಿ.", "Meter haaki.", "Please put the meter.", false),
+                QuizChoice("ಮೀಟರ್ ಹಾಕಿ.", "Meter haaki.", "Please turn on the meter.", false),
                 QuizChoice("ನಾನು ಹೊರಗೆ ಬರ್ತೀನಿ.", "Naanu horage barteeni.", "I'll come outside.", false)
             )
         ),

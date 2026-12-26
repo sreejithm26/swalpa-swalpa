@@ -38,7 +38,8 @@ data class RoleplayScenario(
     val situation: String,
     val title: String,
     val context: String,
-    val opening: SavedPhrase? = null
+    val opening: SavedPhrase? = null,
+    val target: SavedPhrase? = null
 )
 
 data class VariationDrill(

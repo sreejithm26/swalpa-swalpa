@@ -1,6 +1,8 @@
 package com.sarvam.prototype.ui.screens.speak
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +34,6 @@ fun SayItFlowScreen(
     onToggleSave: (SavedPhrase) -> Unit,
     onShowFullscreen: (SavedPhrase) -> Unit,
     onListenReply: (SavedPhrase?, Boolean) -> Unit,
-    onAwardXp: (Int, String) -> Unit,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -57,11 +58,10 @@ fun SayItFlowScreen(
             try {
                 val translated = apiClient.translatePhrase(value, english, initialSituation)
                 phrase = translated
-                onAwardXp(10, translated.situation)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: "Couldn’t translate. Please try again."
+                error = e.userMessage()
             } finally {
                 waiting = false
             }
@@ -81,10 +81,17 @@ fun SayItFlowScreen(
         MinimalTopBar("Translate", onBack) {
             TextButton(enabled = !busy, onClick = { onListenReply(phrase, english) }) { Text("Live talk") }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (phrase == null && !keyboard && !busy) {
+            CityBanner(if (english) "English to Kannada" else "Kannada to English",
+                if (english) "What would you like to say?" else "What did you hear?",
+                fill = if (english) Mango else Sky)
+        }
+        Row(Modifier.fillMaxWidth().background(Color(0xFFF3F1F9), RoundedCornerShape(16.dp)).padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly) {
             Text(if (english) "English" else "Kannada", fontWeight = FontWeight.Bold)
-            FilledTonalIconButton(enabled = !busy, onClick = {
+            FilledIconButton(colors = IconButtonDefaults.filledIconButtonColors(containerColor = TrailInk, contentColor = Color.White), enabled = !busy, onClick = {
                 speech.silence()
                 speech.error = null
                 error = null
@@ -97,9 +104,10 @@ fun SayItFlowScreen(
         OutlinedTextField(
             value = input,
             onValueChange = { input = it; phrase = null; error = null; speech.error = null },
-            modifier = Modifier.fillMaxWidth(), enabled = !busy, minLines = 3, maxLines = 6,
-            shape = RoundedCornerShape(20.dp),
-            placeholder = { Text(if (english) "What would you like to say?" else "Type Kannada or spell it in English") },
+            modifier = Modifier.fillMaxWidth(), enabled = !busy, minLines = if (phrase != null || keyboard) 1 else 3, maxLines = 6,
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = TrailInk),
+            placeholder = { Text(if (english) "Type a phrase in English" else "Type Kannada or spell it in English") },
             trailingIcon = {
                 if (input.isNotEmpty() && !busy) IconButton(onClick = {
                     input = ""
@@ -111,7 +119,7 @@ fun SayItFlowScreen(
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FilledIconButton(
-                modifier = Modifier.size(54.dp), enabled = !waiting && !speech.transcribing,
+                modifier = Modifier.size(54.dp).trailCard(if (listening) Color(0xFFFFB3B0) else Mango, 16.dp), shape = RoundedCornerShape(16.dp), enabled = !waiting && !speech.transcribing,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = if (listening) Color(0xFFFFB3B0) else Color(0xFFFFC15A), contentColor = Color.Black),
                 onClick = {
@@ -155,16 +163,19 @@ fun SayItFlowScreen(
                 Text("${reply.roman} · ${reply.english}")
             }
         } else if (!busy) {
-            EyebrowLabel("Quick phrases")
+            EyebrowLabel("Quick phrases", color = Iris)
             examples.forEach { option ->
-                Column(Modifier.fillMaxWidth().clickable {
+                Row(Modifier.fillMaxWidth().trailCard(edge = Outline, radius = 14.dp, depth = 2.dp).clickable {
                     input = if (english) option.english else option.kannada
                     phrase = option
                     error = null
                     focus.clearFocus()
-                }.padding(vertical = 5.dp)) {
-                    Text(if (english) option.english else option.kannada, fontWeight = FontWeight.SemiBold)
-                    Text(option.roman, fontSize = 14.sp, color = Color.DarkGray)
+                }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (english) option.english else option.kannada, fontWeight = FontWeight.Bold)
+                        Text(option.roman, fontSize = 14.sp, color = Color.DarkGray)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Iris)
                 }
             }
         }

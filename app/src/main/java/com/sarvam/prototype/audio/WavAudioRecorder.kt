@@ -64,18 +64,17 @@ class WavAudioRecorder {
 
             while (recording && isActive) {
                 val readCount = recorder.read(buffer, 0, buffer.size)
-                if (readCount > 0) {
-                    var peak = 0
-                    val byteBuffer = ByteBuffer.allocate(readCount * 2).order(ByteOrder.LITTLE_ENDIAN)
-                    for (i in 0 until readCount) {
-                        val sample = buffer[i]
-                        byteBuffer.putShort(sample)
-                        val magnitude = abs(sample.toInt())
-                        if (magnitude > peak) peak = magnitude
-                    }
-                    pcmStream.write(byteBuffer.array())
-                    onAmplitude((peak / 32767f).coerceIn(0f, 1f))
+                check(readCount > 0) { "Microphone interrupted. Tap to record again." }
+                var peak = 0
+                val byteBuffer = ByteBuffer.allocate(readCount * 2).order(ByteOrder.LITTLE_ENDIAN)
+                for (i in 0 until readCount) {
+                    val sample = buffer[i]
+                    byteBuffer.putShort(sample)
+                    val magnitude = abs(sample.toInt())
+                    if (magnitude > peak) peak = magnitude
                 }
+                pcmStream.write(byteBuffer.array())
+                onAmplitude((peak / 32767f).coerceIn(0f, 1f))
             }
 
             recorder.stop()

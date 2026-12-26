@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sarvam.prototype.audio.AudioPlayer
 import com.sarvam.prototype.audio.WavAudioRecorder
 import com.sarvam.prototype.data.SarvamApiClient
+import com.sarvam.prototype.data.userMessage
 import kotlinx.coroutines.*
 import java.io.File
 
@@ -33,13 +34,16 @@ internal class SpeechControls(
     var error by mutableStateOf<String?>(null)
     var playing by mutableStateOf(false)
         private set
+    private val study = com.sarvam.prototype.data.StudyStore(context)
     private var capture: Job? = null
     private var playback: Job? = null
     private val recorder = WavAudioRecorder()
     lateinit var request: (SpeechInput) -> Unit
 
     fun toggle(language: SpeechInput) {
-        if (recording != null) recorder.stop()
+        if (recording != null) {
+            if (recorder.isRecording) recorder.stop() else capture?.cancel()
+        }
         else if (!transcribing) request(language)
     }
 
@@ -58,20 +62,36 @@ internal class SpeechControls(
                 recorder.recordToFile(output) { level ->
                     val now = SystemClock.elapsedRealtime()
                     if (level > .055f) lastVoice = now
-                    if (now - start >= 30_000 || (lastVoice != 0L && now - lastVoice > 1600)) recorder.stop()
+                    if (now - start >= 29_000 || (lastVoice != 0L && now - lastVoice > 1800) ||
+                        (lastVoice == 0L && now - start > 8000)) recorder.stop()
                 }.getOrThrow()
                 recording = null
                 transcribing = true
-                val dictated = if (language == SpeechInput.English) {
-                    client.dictate(output, languageCode = "en-IN").getOrNull()?.cleanText?.takeIf { it.isNotBlank() }
-                } else null
-                val text = dictated ?: client.speechToText(output, languageCode = language.language).getOrThrow().transcript
+                if (output.length() < 4800) {
+                    error = "Recording too short. Tap the mic again and speak."
+                    return@launch
+                }
+                study.log("mic:" + language.name)
+                val result = client.speechToText(output, languageCode = language.language)
+                val first = result.getOrNull()?.transcript.orEmpty().trim()
+                val text = when {
+                    first.isNotEmpty() -> first
+                    result.exceptionOrNull() is java.io.IOException -> throw result.exceptionOrNull()!!
+                    language == SpeechInput.English -> client.dictate(output, languageCode = "en-IN")
+                        .getOrThrow().let { it.cleanText.ifBlank { it.rawTranscript } }
+                    language == SpeechInput.Practice -> client.speechToText(output, mode = "codemix")
+                        .getOrThrow().transcript
+                    else -> result.getOrThrow().transcript
+                }
                 if (text.isBlank()) error = "No speech detected. Try again or type."
-                else onSpeech(language, text.trim())
+                else {
+                    study.log("transcribed:" + language.name)
+                    onSpeech(language, text.trim())
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: "Couldn’t hear that. Try typing instead."
+                error = if (transcribing) e.userMessage() else "Recording interrupted. Tap the mic again or type."
             } finally {
                 recording = null
                 transcribing = false
@@ -80,18 +100,18 @@ internal class SpeechControls(
         }
     }
 
-    fun play(text: String, language: String = "kn-IN", pace: Float = 1f) {
+    fun play(text: String, language: String = "kn-IN", pace: Float = 1f, speaker: String = "shubh", onPlayed: () -> Unit = {}) {
         if (recording != null) return
         silence()
         error = null
         playing = true
         playback = scope.launch {
-            client.textToSpeech(text, languageCode = language, pace = pace).onSuccess {
-                player.playBase64Wav(it.base64Wav, onComplete = { playing = false },
+            client.textToSpeech(text, languageCode = language, pace = pace, speaker = speaker).onSuccess {
+                player.playBase64Wav(it.base64Wav, onComplete = { playing = false; onPlayed() },
                     onError = { reason -> playing = false; error = reason })
             }.onFailure {
                 playing = false
-                error = "Audio unavailable. You can still read or save the text."
+                error = "Audio unavailable. " + it.userMessage()
             }
         }
     }

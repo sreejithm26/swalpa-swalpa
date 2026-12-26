@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.sarvam.prototype.audio.AudioPlayer
+import com.sarvam.prototype.data.PhraseCache
 import com.sarvam.prototype.data.SarvamApiClient
 import com.sarvam.prototype.data.SarvamConfigStore
 import com.sarvam.prototype.ui.screens.EntryPoint
@@ -25,7 +26,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val configStore = SarvamConfigStore(applicationContext)
-        val apiClient = SarvamApiClient { configStore.getApiKey() }
+        val apiClient = SarvamApiClient(PhraseCache(java.io.File(cacheDir, "swalpa_phrases"))) { configStore.getApiKey() }
         audioPlayer = AudioPlayer(applicationContext)
 
         setContent {
