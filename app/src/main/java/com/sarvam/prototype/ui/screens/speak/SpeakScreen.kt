@@ -75,6 +75,7 @@ internal fun situationIcon(topic: String): Int =
 
 @Composable
 fun SpeakScreen(
+    onSnap: () -> Unit,
     progress: PlayerProgress,
     onOpenSayIt: (String) -> Unit,
     onOpenSayItComposer: (String) -> Unit,
@@ -95,8 +96,8 @@ fun SpeakScreen(
         val availableWidth = maxWidth.coerceAtMost(560.dp) / LocalDensity.current.fontScale
         val compact = availableWidth < 370.dp
         val stack = availableWidth < 320.dp
-        val cardHeight = (maxHeight * .22f).coerceIn(126.dp, 166.dp)
-        val rowHeight = (maxHeight * .105f).coerceIn(56.dp, 80.dp)
+        val cardHeight = (maxHeight * .20f).coerceIn(126.dp, 166.dp)
+        val rowHeight = (maxHeight * .091f).coerceIn(56.dp, 80.dp)
         val sayIt = { onOpenSayItComposer("General") }
         Column(
             modifier = Modifier
@@ -128,7 +129,8 @@ fun SpeakScreen(
                 }
             }
 
-            Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp)) {
+            SnapShortcut(onSnap)
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp)) {
                 Text("Situations", color = ink, fontSize = 23.sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.height(4.dp))
                 situations.chunked(columns).forEachIndexed { index, row ->

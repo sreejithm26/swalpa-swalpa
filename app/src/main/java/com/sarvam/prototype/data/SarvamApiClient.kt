@@ -37,6 +37,52 @@ class SarvamApiClient(
         return key
     }
 
+    private fun snapParts(prompt: String, jpeg: ByteArray?): JSONArray {
+        val parts = JSONArray().put(JSONObject().put("type", "text").put("text", prompt))
+        if (jpeg != null) {
+            val image = android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP)
+            parts.put(JSONObject().put("type", "image_url").put("image_url",
+                JSONObject().put("url", "data:image/jpeg;base64,$image")))
+        }
+        return parts
+    }
+
+    internal suspend fun identifyScene(jpeg: ByteArray): String = withContext(Dispatchers.IO) {
+        sceneLabel(snapCompletion(snapParts(identifyInstructions, jpeg), 80))
+    }
+
+    internal suspend fun askAboutScene(
+        jpeg: ByteArray?, scene: String?, selected: SnapExchange?, history: List<SnapTurn>, question: String
+    ): SnapTurn = withContext(Dispatchers.IO) {
+        val prompt = snapQuestionPrompt(scene, selected, history, question, jpeg != null)
+        val raw = snapCompletion(snapParts(prompt, jpeg), 700)
+        parseSnapTurn(raw, question, scene ?: "Snap & Speak")
+    }
+
+    internal suspend fun snapConversation(description: String): SnapScene = withContext(Dispatchers.IO) {
+        val parts = JSONArray().put(JSONObject().put("type", "text").put("text",
+            "$snapInstructions\nScene description: $description"))
+        // Retry only a malformed phrase set, never the image upload or an HTTP error.
+        try {
+            parseSnapScene(snapCompletion(parts, 1600), description)
+        } catch (_: InvalidPhrases) {
+            parts.put(JSONObject().put("type", "text").put("text",
+                "Give one simple option only. Use kn for Kannada, roman for Latin pronunciation and en for English."))
+            parseSnapScene(snapCompletion(parts, 800), description)
+        }
+    }
+
+    private fun snapCompletion(parts: JSONArray, maxTokens: Int): String {
+        val key = requireKey()
+        val payload = JSONObject().put("model", "gemma4").put("max_tokens", maxTokens)
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", parts)))
+        val request = Request.Builder().url("$BASE_URL/v2/chat/completions")
+            .header("api-subscription-key", key)
+            .post(payload.toString().toRequestBody(jsonMediaType)).build()
+        val result = JSONObject(executeOrThrow(request)).getJSONArray("choices").getJSONObject(0)
+        return result.getJSONObject("message").getString("content")
+    }
+
     suspend fun chatCompletions(
         messages: List<JSONObject>,
         model: String = "sarvam-105b",

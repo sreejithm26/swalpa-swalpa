@@ -35,6 +35,8 @@ private sealed interface Destination {
     data class Translate(val situation: String = "General") : Destination
     data class Live(val first: SavedPhrase? = null, val fromEnglish: Boolean = true, val help: Boolean = false) : Destination
     data class Lesson(val lesson: LessonStep) : Destination
+    data class SnapChat(val session: SnapSession) : Destination
+    data class Snap(val session: SnapSession = SnapSession()) : Destination
     data object Lessons : Destination
     data class Practice(val scenario: RoleplayScenario) : Destination
     data object Prices : Destination
@@ -54,9 +56,12 @@ fun MainAppShell(
     onReplayOnboarding: () -> Unit
 ) {
     var tab by rememberSaveable { mutableStateOf(if (initial == EntryPoint.LEARN) MainTab.LEARN else MainTab.SPEAK) }
+    // Android can recreate this activity while the external picker or camera is in front.
+    // Restore its result handler without writing any image data into the saved state bundle.
+    var restoreSnap by rememberSaveable { mutableStateOf(false) }
     val stack = remember {
         mutableStateListOf<Destination>().apply {
-            when (initial) {
+            if (restoreSnap) add(Destination.Snap()) else when (initial) {
                 EntryPoint.TRANSLATE -> add(Destination.Translate())
                 EntryPoint.LIVE -> add(Destination.Live())
                 else -> Unit
@@ -83,11 +88,13 @@ fun MainAppShell(
     }
     fun open(destination: Destination) {
         if (stack.lastOrNull() != destination) stack.add(destination)
+        restoreSnap = destination is Destination.Snap
     }
     fun back() {
         if (stack.isNotEmpty()) {
             state.removeState("page-${stack.size}")
             stack.removeAt(stack.lastIndex)
+            restoreSnap = stack.lastOrNull() is Destination.Snap
         } else tab = MainTab.SPEAK
     }
     fun refresh() { saved = configStore.getSavedPhrases(); due = study.due() }
@@ -120,6 +127,18 @@ fun MainAppShell(
             ) {
                 state.SaveableStateProvider(screenKey) {
                     when (page) {
+                        is Destination.SnapChat -> SnapChatScreen(
+                            page.session, apiClient, audioPlayer, saved, ::toggle, ::show,
+                            onLive = { open(Destination.Live(it)) }, onBack = ::back
+                        )
+                        is Destination.Snap -> SnapScreen(
+                            page.session, apiClient, audioPlayer, saved, ::toggle, ::show,
+                            onLive = { open(Destination.Live(it)) },
+                            onPractice = { open(Destination.Practice(it)) },
+                            onAsk = { open(Destination.SnapChat(page.session)) },
+                            onReview = { open(Destination.Review(it)) },
+                            onBack = ::back
+                        )
                         is Destination.Phrases -> BrowseQuickPhrasesScreen(
                             page.situation, apiClient, audioPlayer, saved, ::toggle, ::show,
                             onSaySomethingElse = ::translate,
@@ -182,6 +201,7 @@ fun MainAppShell(
                         Destination.Settings, null -> when (if (page == Destination.Settings) MainTab.SAVED else tab) {
                             MainTab.SPEAK -> SpeakScreen(
                                 progress = progress,
+                                onSnap = { open(Destination.Snap()) },
                                 onOpenSayIt = { open(Destination.Phrases(it)) },
                                 onOpenSayItComposer = ::translate,
                                 onOpenConversation = { open(Destination.Live()) },
