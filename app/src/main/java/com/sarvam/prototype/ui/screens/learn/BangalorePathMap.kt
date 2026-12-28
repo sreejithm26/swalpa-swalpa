@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
-import com.sarvam.prototype.data.bengaluruTrail
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -15,23 +14,18 @@ import kotlin.math.roundToInt
  * from the south edge, so lesson 1 is always at the bottom of the scroll range.
  * trail_sprites.png contains the counters, hiker frames, and an 8 × 10 ASCII atlas.
  */
-internal class BangalorePathMap(private val terrain: Bitmap, private val sprites: Bitmap) {
+internal class BangalorePathMap(
+    private val terrain: Bitmap, private val sprites: Bitmap, places: List<TrailPlace>
+) {
     val mapWidth = terrain.width
     fun counterWidth(completed: Int) = if (completed < 10) 56 else 63
     fun counterX(completed: Int) = mapWidth - counterWidth(completed) - 6
     private val stops = intArrayOf(
-        64, 153, 62,     // Lalbagh
-        129, 72, 148,    // VV Puram
-        65, 136, 51,     // KR Market
-        141, 68, 154,    // Majestic
-        69, 146, 61,     // MG Road
-        151, 76, 154,    // Church Street
-        68, 157, 80,     // Ulsoor Lake
-        150, 62, 142,    // Cubbon Park
-        53, 147, 64,     // Palace
-        154, 67, 108     // Vidhana Soudha
+        64, 153, 62, 129, 72, 148, 65, 136, 51, 141,
+        68, 154, 69, 146, 61, 151, 76, 154, 68, 157,
+        80, 150, 62, 142, 53, 147, 64, 154, 67, 108
     )
-    private val areas = bengaluruTrail.flatMap { area -> area.lessons.map { area.name } }
+    private val areas = places.flatMap { place -> place.stops.map { place } }
     private val paint = Paint().apply { isFilterBitmap = false }
     private val src = Rect()
     private val dst = Rect()
@@ -52,21 +46,32 @@ internal class BangalorePathMap(private val terrain: Bitmap, private val sprites
         check(areas.size == stops.size)
     }
 
-    fun area(index: Int) = areas[index]
+    fun area(index: Int) = areas[index].name
+    fun locationWidth(place: String) = minOf(53 + textWidth(place), counterX(stops.size) - 10)
+    fun viewed(scroll: Int, viewport: TrailViewport): TrailPlace {
+        val distance = (scroll + viewport.focus) / viewport.scale
+        return areas[((distance - fromBottom(0)) / 100).roundToInt().coerceIn(stops.indices)]
+    }
+
+    // Drop the prompt below the walker at the illustrated stops so it leaves the landmark visible.
+    private fun promptOffset(index: Int) =
+        if (abs(areas[index].fromBottom - fromBottom(index)) < 65) 13 else -34
+
     fun fromBottom(index: Int) = 110 + 100 * index
 
     private fun labelWidth(title: String) = maxOf(76, textWidth(title) + 16)
 
-    fun hitBox(index: Int, active: Boolean, title: String): Rect {
+    fun hitBoxes(index: Int, active: Boolean, title: String): List<Rect> {
         val x = stops[index]
         val y = -fromBottom(index)
-        return Rect(x - 22, y - 22, x + 22, y + 22).apply {
-            if (active) {
-                top = y - 43
-                if (x > mapWidth / 2) left -= labelWidth(title)
-                else right += labelWidth(title)
-            }
-        }
+        val node = Rect(x - 22, y - (if (active) 38 else 22), x + 22, y + 22)
+        if (!active) return listOf(node)
+        // Separate the two hit targets. A bounding box around both would swallow
+        // taps on the landmark directly above the lower prompt.
+        val width = labelWidth(title)
+        val left = if (x <= mapWidth / 2) x + 22 else x - width - 22
+        val top = y + promptOffset(index)
+        return listOf(node, Rect(left, top, left + width, top + 44))
     }
 
     fun draw(
@@ -92,10 +97,9 @@ internal class BangalorePathMap(private val terrain: Bitmap, private val sprites
         }
         hiker(position, frame, progress)
         translate(0f, -bottom)
-        val viewed = ((scroll + viewport.focus) / viewport.scale - fromBottom(0)) / 100
         val top = (viewport.hudTop / viewport.scale).roundToInt()
         val playerY = bottom - fromBottom(progress.current)
-        location(top, area(viewed.roundToInt().coerceIn(stops.indices)))
+        location(top, viewed(scroll, viewport).name)
         counter(top, progress.completed, playerY, visibleHeight)
         restore()
     }
@@ -183,7 +187,7 @@ internal class BangalorePathMap(private val terrain: Bitmap, private val sprites
             val w = labelWidth(caption)
             val right = x <= mapWidth / 2
             val sx = if (right) x + 22 else x - w - 22
-            val sy = y - 34
+            val sy = y + promptOffset(current)
             panel(sx, sy, w, 42)
             val tip = if (right) sx else sx + w
             for (i in 0..5) {
@@ -205,9 +209,24 @@ internal class BangalorePathMap(private val terrain: Bitmap, private val sprites
     }
 
     private fun Canvas.location(top: Int, place: String) {
-        panel(6, top, 29 + textWidth(place), 26)
+        val w = locationWidth(place)
+        panel(6, top, w, 26)
         sprite(124, 3, 15, 19, 11, top + 3)
-        label(30, top + 9, place)
+        // Leave a gap before the score even for a long name and two completed digits.
+        save()
+        translate(30f, top + 9f)
+        scale(minOf(1f, (w - 53f) / textWidth(place)), 1f)
+        label(0, 0, place)
+        restore()
+        // A pixel info button inside the place sign. The entire sign accepts taps.
+        val ix = 6 + w - 14
+        block(ix - 9, top + 7, 18, 11, violet)
+        block(ix - 7, top + 5, 14, 15, violet)
+        block(ix - 5, top + 4, 10, 17, violet)
+        block(ix - 1, top + 6, 3, 3, cream)
+        block(ix - 2, top + 11, 4, 2, cream)
+        block(ix - 1, top + 12, 3, 5, cream)
+        block(ix - 3, top + 16, 7, 2, cream)
         panel(6, top + 30, 76, 21)
         repeat(3) { block(12, top + 36 + it * 3, 8, 2, ink) }
         label(23, top + 37, "Lessons")

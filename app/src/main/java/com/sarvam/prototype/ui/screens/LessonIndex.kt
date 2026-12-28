@@ -1,12 +1,12 @@
 package com.sarvam.prototype.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.material.icons.rounded.Info
+import com.sarvam.prototype.ui.screens.learn.LandmarkArt
+import com.sarvam.prototype.ui.screens.learn.PlaceDialog
+import com.sarvam.prototype.ui.screens.learn.rememberTrailPlaces
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.IntOffset
 import com.sarvam.prototype.R
 import com.sarvam.prototype.ui.components.*
 import androidx.compose.foundation.layout.*
@@ -29,7 +29,8 @@ import com.sarvam.prototype.data.*
 @Composable
 fun LessonIndex(progress: PlayerProgress, onOpen: (LessonStep) -> Unit, onBack: () -> Unit, due: Int, onReview: () -> Unit) {
     val all = remember { trailStops.flatten() }
-    val locations = remember { bengaluruTrail.flatMap { area -> area.lessons.map { area.name } } }
+    val places = rememberTrailPlaces()
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
     var filter by rememberSaveable { mutableStateOf("All") }
     val completed = progress.completedLessonIds
     val study = com.sarvam.prototype.ui.components.LocalStudy.current
@@ -42,6 +43,9 @@ fun LessonIndex(progress: PlayerProgress, onOpen: (LessonStep) -> Unit, onBack: 
         Spacer(Modifier.height(10.dp))
         MinimalChipGroup(topics, filter, { filter = it })
         val terrain = ImageBitmap.imageResource(R.drawable.bengaluru_trail)
+        places.find { it.name == detail }?.let { place ->
+            PlaceDialog(terrain, places, place, onDismiss = { detail = null })
+        }
         key(filter) {
             LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -65,18 +69,20 @@ fun LessonIndex(progress: PlayerProgress, onOpen: (LessonStep) -> Unit, onBack: 
                     EyebrowLabel("$filter · Lessons complete", color = Iris)
                     TrailProgress(chapter.count { it.id in completed }, chapter.size)
                 }
-                bengaluruTrail.forEach { area ->
-                    val stops = locations.indices.filter { locations[it] == area.name }
-                    val visible = stops.flatMap { i -> trailStops[i].filter {
+                places.forEach { area ->
+                    val visible = area.stops.flatMap { i -> trailStops[i].filter {
                         filter == "All" || it.situation == filter || it.chapter == filter
                     }.map { i to it } }
                     if (visible.isNotEmpty()) item(key = area.name) {
                         Row(Modifier.fillMaxWidth().padding(top = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Landmark(terrain, area.name)
+                            LandmarkArt(terrain, area, Modifier.size(58.dp).trailCard(radius = 12.dp, depth = 1.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(area.name, fontSize = 19.sp, fontWeight = FontWeight.Black)
                                 Text("${visible.count { it.second.id in completed }} of ${visible.size} complete", fontSize = 13.sp)
+                            }
+                            IconButton(onClick = { detail = area.name }) {
+                                Icon(Icons.Rounded.Info, "About ${area.title}", tint = Iris)
                             }
                         }
                     }
@@ -103,25 +109,4 @@ fun LessonIndex(progress: PlayerProgress, onOpen: (LessonStep) -> Unit, onBack: 
 @Composable
 private fun Stat(count: Int, singular: String, plural: String) {
     Text("$count " + (if (count == 1) singular else plural), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-}
-
-// 96-pixel landmark thumbnails from the same terrain as the scrollable map.
-@Composable
-private fun Landmark(terrain: ImageBitmap, location: String) {
-    val origin = when (location) {
-        "Lalbagh" -> IntOffset(8, 2935)
-        "VV Puram" -> IntOffset(114, 2610)
-        "KR Market" -> IntOffset(5, 2334)
-        "Majestic" -> IntOffset(4, 1932)
-        "MG Road" -> IntOffset(114, 1807)
-        "Church Street" -> IntOffset(111, 1434)
-        "Ulsoor Lake" -> IntOffset(4, 1143)
-        "Cubbon Park" -> IntOffset(4, 919)
-        "Bengaluru Palace" -> IntOffset(107, 620)
-        else -> IntOffset(60, 78)
-    }
-    Canvas(Modifier.size(58.dp).trailCard(radius = 12.dp, depth = 1.dp)) {
-        drawImage(terrain, origin, IntSize(96, 96), IntOffset.Zero,
-            IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None)
-    }
 }

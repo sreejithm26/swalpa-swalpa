@@ -29,7 +29,11 @@ class SarvamApiClient(
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    internal fun hasKey() = apiKeyProvider().isNotBlank()
+    private val service by lazy { HostedSwalpa(client) }
+    internal val hosted: HostedSwalpa?
+        get() = if (com.sarvam.prototype.BuildConfig.SWALPA_ENDPOINT.isNotEmpty() && apiKeyProvider().isBlank()) service else null
+
+    internal fun hasKey() = hosted != null || apiKeyProvider().isNotBlank()
 
     private fun requireKey(): String {
         val key = apiKeyProvider().trim()
@@ -50,18 +54,21 @@ class SarvamApiClient(
     }
 
     internal suspend fun identifyScene(jpeg: ByteArray): String = withContext(Dispatchers.IO) {
+        hosted?.let { return@withContext it.identify(jpeg) }
         sceneLabel(snapCompletion(snapParts(identifyInstructions, jpeg), 80))
     }
 
     internal suspend fun askAboutScene(
         jpeg: ByteArray?, scene: String?, selected: SnapExchange?, history: List<SnapTurn>, question: String
     ): SnapTurn = withContext(Dispatchers.IO) {
+        hosted?.let { return@withContext it.ask(jpeg, scene, selected, history, question) }
         val prompt = snapQuestionPrompt(scene, selected, history, question, jpeg != null)
         val raw = snapCompletion(snapParts(prompt, jpeg), 700)
         parseSnapTurn(raw, question, scene ?: "Snap & Speak")
     }
 
     internal suspend fun snapConversation(description: String): SnapScene = withContext(Dispatchers.IO) {
+        hosted?.let { return@withContext it.dialogue(description) }
         val parts = JSONArray().put(JSONObject().put("type", "text").put("text",
             "$snapInstructions\nScene description: $description"))
         // Retry only a malformed phrase set, never the image upload or an HTTP error.
@@ -167,6 +174,16 @@ class SarvamApiClient(
         languageCode: String? = null
     ): Result<SttResult> = withContext(Dispatchers.IO) {
         runCatching {
+            hosted?.let {
+                val speechMode = when {
+                    mode == "translate" -> "translate"
+                    mode == "codemix" -> "codemix"
+                    languageCode == "kn-IN" -> "kn"
+                    languageCode == "en-IN" -> "en"
+                    else -> "mixed"
+                }
+                return@runCatching SttResult(it.speech(audioFile, speechMode), languageCode, null, 0)
+            }
             val key = requireKey()
             val form = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
@@ -214,6 +231,11 @@ class SarvamApiClient(
             return@withContext Result.success(TtsResult(it, null, 0))
         }
         runCatching {
+            hosted?.let {
+                val clip = it.audio(text, languageCode, pace, speaker)
+                if (reusable) cache?.write("audio", cacheKey, clip)
+                return@runCatching TtsResult(clip, null, 0)
+            }
             val key = requireKey()
             val payload = JSONObject().apply {
                 put("text", text)
@@ -259,6 +281,10 @@ class SarvamApiClient(
         style: String? = null
     ): Result<DictateResult> = withContext(Dispatchers.IO) {
         runCatching {
+            hosted?.let {
+                val text = it.speech(audioFile, "dictate")
+                return@runCatching DictateResult(text, text, languageCode, model, null, null, null, 0)
+            }
             val key = requireKey()
             val form = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)

@@ -134,7 +134,8 @@ internal fun OnboardingScreen(
                     Text(problem, color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 } else {
-                    Text(if (api.hasKey()) "Optional. Voice clips go to Sarvam for translation."
+                    Text(if (api.hosted != null) "Optional. Swalpa sends voice clips to Sarvam for translation."
+                        else if (api.hasKey()) "Optional. Voice clips go to Sarvam for translation."
                         else "For voice and audio, add your Sarvam key in Home → Preferences.",
                         fontSize = 13.sp, lineHeight = 18.sp, color = Color(0xFF574C68))
                 }

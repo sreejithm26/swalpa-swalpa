@@ -95,6 +95,11 @@ internal suspend fun SarvamApiClient.translatePhrase(
 
     val cacheKey = if (fromEnglish) "spoken-kn|$input" else "false|$input"
     withContext(Dispatchers.IO) { cache?.translated(cacheKey) }?.let { return it.copy(situation = situation) }
+    hosted?.let {
+        val phrase = it.translate(input, fromEnglish, situation)
+        if (cacheResult) withContext(Dispatchers.IO) { cache?.remember(cacheKey, phrase) }
+        return phrase
+    }
     val source = if (!fromEnglish && input.none { it in '\u0C80'..'\u0CFF' } && input.any { it.isLetter() }) {
         transliterate(input, "en-IN", "kn-IN").getOrThrow().transliteratedText
     } else input
@@ -161,18 +166,20 @@ internal suspend fun SarvamApiClient.practiceReply(
         }
         add(message("user", input))
     }
-    val fields = listOf("kannada", "roman", "english", "outcome", "suggestion")
-    val properties = JSONObject()
-    fields.forEach { properties.put(it, JSONObject().put("type", "string")) }
-    val schema = JSONObject().put("type", "object").put("properties", properties)
-        .put("required", org.json.JSONArray(fields)).put("additionalProperties", false)
-    val format = JSONObject().put("type", "json_schema").put("json_schema",
-        JSONObject().put("name", "practice_reply").put("strict", true).put("schema", schema))
-    val result = chatCompletions(history, reasoningEffort = "low", responseFormat = format)
-    result.exceptionOrNull()?.let {
-        if (it.message?.startsWith("HTTP 400") != true && it.message?.startsWith("HTTP 422") != true) throw it
+    val response = hosted?.practice(scene, turns, input) ?: run {
+        val fields = listOf("kannada", "roman", "english", "outcome", "suggestion")
+        val properties = JSONObject()
+        fields.forEach { properties.put(it, JSONObject().put("type", "string")) }
+        val schema = JSONObject().put("type", "object").put("properties", properties)
+            .put("required", org.json.JSONArray(fields)).put("additionalProperties", false)
+        val format = JSONObject().put("type", "json_schema").put("json_schema",
+            JSONObject().put("name", "practice_reply").put("strict", true).put("schema", schema))
+        val result = chatCompletions(history, reasoningEffort = "low", responseFormat = format)
+        result.exceptionOrNull()?.let {
+            if (it.message?.startsWith("HTTP 400") != true && it.message?.startsWith("HTTP 422") != true) throw it
+        }
+        result.getOrNull()?.content.orEmpty()
     }
-    val response = result.getOrNull()?.content.orEmpty()
     val answer = runCatching { JSONObject(response.substring(response.indexOf('{'), response.lastIndexOf('}') + 1)) }
         .getOrNull()
     fun field(key: String) = (answer?.opt(key) as? String)?.trim().orEmpty()
@@ -207,6 +214,7 @@ internal suspend fun SarvamApiClient.practiceReply(
     val plain = when {
         kn.hasKannada() -> kn
         response.hasKannada() && '{' !in response && response.length <= 300 -> response.trim()
+        hosted != null -> error("No clear reply. Please try again.")
         else -> {
             val instruction = prompt.substringBefore("Return only a JSON") +
                 "Setting: ${scene.context}. Return only your spoken reply in Kannada script. No labels or coaching."

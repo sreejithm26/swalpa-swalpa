@@ -249,13 +249,13 @@ fun CityStrip(modifier: Modifier = Modifier, night: Boolean = false) {
 @Composable
 fun StreetScene(topic: String) {
     val terrain = ImageBitmap.imageResource(R.drawable.bengaluru_trail)
-    val y = when (topic) {
-        "Auto", "Cab" -> 2790
-        "Travelling" -> 1815
-        "Bus" -> 2186
-        "Buying" -> 2535
-        "Delivery" -> 1658
-        else -> 1182
+    val y = terrain.height - when (topic) {
+        "Auto", "Cab" -> 410
+        "Travelling" -> 1375
+        "Bus" -> 1151
+        "Buying" -> 869
+        "Delivery" -> 1578
+        else -> 2040
     }
     Canvas(Modifier.fillMaxWidth().height(112.dp).trailCard()) {
         val height = (terrain.width * size.height / size.width).roundToInt().coerceIn(1, terrain.height - y)

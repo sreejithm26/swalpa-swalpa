@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,8 +72,10 @@ internal class TrailProgress(completedIds: Set<String>) {
 fun LearnScreen(progress: PlayerProgress, onBrowse: () -> Unit, onOpenLesson: (LessonStep) -> Unit) {
     val terrain = ImageBitmap.imageResource(R.drawable.bengaluru_trail)
     val sprites = ImageBitmap.imageResource(R.drawable.trail_sprites)
-    val map = remember(terrain, sprites) {
-        BangalorePathMap(terrain.asAndroidBitmap(), sprites.asAndroidBitmap())
+    val places = rememberTrailPlaces()
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
+    val map = remember(terrain, sprites, places) {
+        BangalorePathMap(terrain.asAndroidBitmap(), sprites.asAndroidBitmap(), places)
     }
     val trail = remember(progress.completedLessonIds) { TrailProgress(progress.completedLessonIds) }
     val current = trail.current
@@ -89,13 +92,17 @@ fun LearnScreen(progress: PlayerProgress, onBrowse: () -> Unit, onOpenLesson: (L
         val scale = minOf(width / map.mapWidth.toFloat(), maxOf(density.density * 1.5f, height / 240f))
         val left = (width - map.mapWidth * scale) / 2f
         val worldHeight = (terrain.height * scale).roundToInt()
-        val focus = maxOf(height * .36f, bottomBar + 44 * scale)
+        // Keep the final sign reachable even on tall displays.
+        val focus = maxOf(height * .36f, bottomBar + 60 * scale,
+            height - (terrain.height - map.fromBottom(lessons.lastIndex)) * scale)
             .coerceAtMost(height - top - 75 * scale)
-        val destination = (map.fromBottom(current) * scale - focus).roundToInt().coerceAtLeast(0)
+        fun destinationFor(index: Int) = (map.fromBottom(index) * scale - focus).roundToInt().coerceAtLeast(0)
+        val destination = destinationFor(current)
         val scroll = rememberScrollState(initial = destination)
         val hudTop = top + 6 * scale
 
         val viewport = TrailViewport(left, scale, height, hudTop, focus)
+        val viewed by remember(map, scroll, viewport) { derivedStateOf { map.viewed(scroll.value, viewport) } }
         val statusShade = remember(hudTop) {
             Brush.verticalGradient(listOf(Color(0xCCFFFAE5), Color.Transparent), endY = hudTop)
         }
@@ -133,28 +140,61 @@ fun LearnScreen(progress: PlayerProgress, onBrowse: () -> Unit, onOpenLesson: (L
                 .verticalScroll(scroll, reverseScrolling = true)
                 .height(with(density) { worldHeight.toDp() })
         ) {
+            // Artwork is also tappable when a different place is in the fixed header.
+            // Lay the lesson controls above the artwork so they always win hit testing.
+            places.forEach { place ->
+                val finale = place.stops.last == lessons.lastIndex
+                val halfWidth = if (finale) 88 else 44
+                val halfHeight = if (finale) 53 else 36
+                Box(
+                    Modifier.offset {
+                        IntOffset(
+                            (left + (place.x - halfWidth) * scale).roundToInt(),
+                            worldHeight - ((place.fromBottom + halfHeight) * scale).roundToInt()
+                        )
+                    }.size(
+                        with(density) { (2 * halfWidth * scale).toDp() },
+                        with(density) { (2 * halfHeight * scale).toDp() }
+                    ).semantics { contentDescription = "About ${place.title}" }
+                        .clickable(role = Role.Button, onClickLabel = "Show place details") { detail = place.name }
+                )
+            }
             lessons.forEachIndexed { index, lesson ->
                 val active = index == current
-                val hitBox = map.hitBox(index, active, lesson.title)
                 val state = when {
                     trail.done[index] -> "Completed"
                     active -> "Current lesson"
                     else -> "Lesson"
                 }
-                Box(
-                    Modifier.offset {
-                        IntOffset(
-                            (left + hitBox.left * scale).roundToInt(),
-                            worldHeight + (hitBox.top * scale).roundToInt()
-                        )
-                    }.size(
-                        with(density) { (hitBox.width() * scale).toDp() },
-                        with(density) { (hitBox.height() * scale).toDp() }
-                    ).semantics {
-                        contentDescription = "$state at stop ${index + 1} of ${lessons.size}, " +
-                            "${map.area(index)}, ${lesson.title}"
-                    }.clickable(role = Role.Button, onClickLabel = "Open lesson") { onOpenLesson(lesson) }
-                )
+                map.hitBoxes(index, active, lesson.title).forEach { hitBox ->
+                    Box(
+                        Modifier.offset {
+                            IntOffset(
+                                (left + hitBox.left * scale).roundToInt(),
+                                worldHeight + (hitBox.top * scale).roundToInt()
+                            )
+                        }.size(
+                            with(density) { (hitBox.width() * scale).toDp() },
+                            with(density) { (hitBox.height() * scale).toDp() }
+                        ).semantics {
+                            contentDescription = "$state at stop ${index + 1} of ${lessons.size}, " +
+                                "${map.area(index)}, ${lesson.title}"
+                        }.clickable(role = Role.Button, onClickLabel = "Open lesson") { onOpenLesson(lesson) }
+                    )
+                }
+            }
+        }
+        Box(
+            Modifier.offset { IntOffset((left + 6 * scale).roundToInt(), hudTop.roundToInt()) }
+                .size(with(density) { (map.locationWidth(viewed.name) * scale).toDp() },
+                    with(density) { (28 * scale).toDp() })
+                .semantics { contentDescription = "About ${viewed.title}" }
+                .clickable(role = Role.Button, onClickLabel = "Show place details") { detail = viewed.name }
+        )
+        places.find { it.name == detail }?.let { place ->
+            PlaceDialog(terrain, places, place, onDismiss = { detail = null }) { target ->
+                val stop = target.stops.minBy { kotlin.math.abs(map.fromBottom(it) - target.fromBottom) }
+                scope.launch { scroll.animateScrollTo(destinationFor(stop)) }
             }
         }
         Box(

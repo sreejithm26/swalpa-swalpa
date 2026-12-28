@@ -74,6 +74,21 @@ fun SavedVariationScreen(
         checking = true
         scope.launch {
             feedback = "Checking your answer..."
+            val service = apiClient.hosted
+            if (service != null) {
+                feedback = try {
+                    val match = service.check(current.suggestedReplyKannada, current.suggestedReplyRoman,
+                        current.suggestedReplyEnglish, trimmed)
+                    if (match) "That works too!" else "Try saying: ${current.suggestedReplyRoman}"
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    "Suggested reply: ${current.suggestedReplyRoman}"
+                } finally {
+                    checking = false
+                }
+                return@launch
+            }
             val res = apiClient.chatCompletions(
                 messages = listOf(
                     JSONObject().put("role", "user").put(

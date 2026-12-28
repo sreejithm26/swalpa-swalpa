@@ -75,10 +75,11 @@ fun SavedScreen(
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
-                val hasDefault = com.sarvam.prototype.BuildConfig.SARVAM_API_KEY.isNotBlank()
+                val hostedBuild = com.sarvam.prototype.BuildConfig.SWALPA_ENDPOINT.isNotBlank()
+                val hasDefault = hostedBuild || com.sarvam.prototype.BuildConfig.SARVAM_API_KEY.isNotBlank()
                 var editingKey by rememberSaveable { mutableStateOf(!hasDefault && !configStore.hasCustomApiKey()) }
                 SecondaryPillButton(
-                    text = if (editingKey) "Hide API settings" else "Sarvam API key",
+                    text = if (editingKey) "Hide API settings" else if (hostedBuild) "Use a personal key (optional)" else "Sarvam API key",
                     icon = Icons.Rounded.Key, onClick = { editingKey = !editingKey }
                 )
                 if (editingKey) {
@@ -88,7 +89,7 @@ fun SavedScreen(
 
                     SolidCard(contentPadding = PaddingValues(16.dp)) {
                         Text(
-                            "Active key: ${configStore.getMaskedKey()}",
+                            if (hostedBuild && !configStore.hasCustomApiKey()) "Swalpa online" else "Active key: ${configStore.getMaskedKey()}",
                             color = charcoal,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
@@ -96,6 +97,7 @@ fun SavedScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             if (configStore.hasCustomApiKey()) "Using custom key saved on device."
+                            else if (hostedBuild) "Online features are included. No personal key needed."
                             else if (hasDefault) "Using the default key." else "Add your key to use online features.",
                             color = Color(0xFF5E5972),
                             fontSize = 13.sp
@@ -130,7 +132,7 @@ fun SavedScreen(
                         if (configStore.hasCustomApiKey()) {
                             Spacer(modifier = Modifier.height(8.dp))
                             SecondaryPillButton(
-                                text = if (hasDefault) "Use default key" else "Remove key",
+                                text = if (hostedBuild) "Use Swalpa online" else if (hasDefault) "Use default key" else "Remove key",
                                 onClick = {
                                     configStore.clearCustomApiKey()
                                     status = "Custom key removed."
@@ -161,7 +163,7 @@ fun SavedScreen(
 
                 SolidCard(contentPadding = PaddingValues(16.dp)) {
                     Text(
-                        "Bookmarks and review history stay on this device. Online speech, translation and practice use Sarvam. Recently translated text and played lesson audio are cached on this device.",
+                        "Bookmarks and review history stay on this device. Online requests share text, voice or photos with Sarvam through Swalpa unless you use a personal key. Recently translated text and played lesson audio are cached on this device.",
                         color = Color(0xFF5E5972),
                         fontSize = 13.sp,
                         lineHeight = 19.sp
@@ -226,7 +228,7 @@ fun SavedScreen(
                     }
                     Text("Counts only. A transcript may still contain mistakes.", fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
-                    SecondaryPillButton("Open API Lab", onLab)
+                    if (!hostedBuild || configStore.hasCustomApiKey()) SecondaryPillButton("Open API Lab", onLab)
                 }
                 status?.let {
                     Spacer(modifier = Modifier.height(10.dp))

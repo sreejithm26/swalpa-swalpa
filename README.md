@@ -1,45 +1,56 @@
 # Swalpa — Bengaluru Kannada Companion
 
-> **Hackathon Submission** — Built with Kotlin, Jetpack Compose, and the **Sarvam AI** model suite.
+[Try Swalpa in your browser](https://swalpa-swalpa-web.vercel.app/) · [Watch the 40-second Android demo](https://swalpa-swalpa-web.vercel.app/assets/tour.mp4) · [Download Android](https://swalpa-swalpa-web.vercel.app/downloads/Swalpa.apk)
 
-**Swalpa** helps newcomers in Bengaluru **speak**, **understand**, and **learn** everyday Kannada across real-life situations — **Delivery**, **Auto**, **Cab**, **Bus**, **Buying**, and **Travelling** — without needing an account.
+**A daily goal for newcomers to Bengaluru is to have one small conversation in Kannada.** The hardest part of speaking a new language in Bengaluru is often the second sentence. What happens when the driver answers?
 
----
+Swalpa helps you find a line for the scene in front of you, hear a likely response and practise your next turn. The Android app turns daily encounters into a learning path with 67 lessons, 30 stops and spaced review.
 
-## Web demo
+### Try it in a minute
 
-The [web folder](web/) contains the entire static site. The Android phone plays a silent recording of the app. The browser opens on Snap & Speak with a market example, with Translate and Live Talk available in the same panel.
+1. Open [Swalpa](https://swalpa-swalpa-web.vercel.app/) and choose **Snap & Speak → At the vegetable market**. Listen to a phrase and ask how to get a bag. Try a photo of your own or describe a scene.
+2. Choose **Practice → Auto ride**. Ask to go to MG Road by meter, then answer the driver. Type or speak. Try **Live talk** for two-way translation with another person.
+3. Open **Learn**, tap Lalbagh for its story, then start the first lesson. Save a useful phrase and revisit it under **Saved**.
 
-- **Situations** lets visitors pick an auto ride, delivery, shopping, bus, cab or metro conversation. Tap either speaker to hear Kannada, choose another line or carry a reply into Live Talk.
-- **Lessons** previews the Android learning path with three playable stops for counting, money and local slang. Select an answer to hear the words and get feedback. Completing all three unlocks replay. Web progress resets on reload. Android has the full 67 lessons across 30 stops.
-- The market example uses an AI-generated illustration of a vegetable stall and prepared phrases. Visitors can ask a follow-up about it or upload their own photo.
+## Web app
 
-- The sample phrases, situations and lessons include bundled Kannada audio and work without a key.
-- For your own requests, choose **API key** and enter a [Sarvam key](https://indus.sarvam.ai/key-management). Each visitor uses their own credits. The page keeps the key in memory until removal or reload. Requests go directly to Sarvam. No server or environment variables are needed.
-- **Translate** accepts typed phrases and spoken input. **Live Talk** translates one turn at a time. Tap a mic and pause, or type and select a destination. Speech going to Kannada uses the English meaning from Saaras. The browser generates an approximate pronunciation guide from Kannada spelling.
-- **Snap & Speak** accepts photos and text descriptions. The browser resizes selected photos before upload. Each photo question sends the resized image and recent context to Sarvam. Use **Start over** to remove the current photo.
+The [web app](web/) opens directly on Home. On desktop, use the interactive phone or one of the shortcuts beside it. On mobile the app fills the screen. No download, account or visitor API key is required. [Watch the Android tour](web/overview.html) for the original recording and guided examples.
 
-### Preview locally
+- **Translate and Live talk** support typing, speech and two-way playback. [Saaras](https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras) handles speech. Roman pronunciation is approximate.
+- **Snap & Speak** accepts photos, a text description or a bundled market example. It suggests Kannada lines and handles follow-up questions. You can listen, save a phrase, take it into Live talk or practise the scene.
+- **Learn and Practice** include the Android course with 67 lessons, 30 stops, [17 illustrated landmarks](docs/trail.md), six situation libraries, 12 roleplays, custom conversations, listening and price drills. [Sarvam Prism](https://docs.sarvam.ai/api/token-factory/models/sarvam-prism) checks the meaning of custom recall answers and can make mistakes.
+- **Saved** keeps collections and review progress in this browser. XP, daily goals, streaks and preferences are local too. They do not sync with Android. Preferences lets you reset progress or replay the introduction.
 
-Run this from the repository root and open [localhost](http://127.0.0.1:4173/). The microphone requires localhost or HTTPS and browser permission.
-
-```powershell
-py -m http.server 4173 --bind 127.0.0.1 --directory web
-```
+The [Vercel function](web/api/sarvam.js) forwards online requests to Sarvam. This can include typed text, recorded speech, resized JPEG photos and recent conversation context. Use **Start over** to clear a photo and its chat. Avoid sending sensitive details. Camera and microphone access require HTTPS or localhost and browser permission. Typing and the sample market work without those permissions.
 
 ### Deploy on Vercel
 
-1. Push the repository including the whole `web/` directory. Import the repository into Vercel.
-2. Set **Root Directory** to `web` and **Framework Preset** to **Other**. Leave the build command empty and serve the project root. The [Vercel build settings guide](https://vercel.com/docs/builds/configure-a-build) explains static sites.
-3. Deploy with no environment variables. Test the production link in a private window to check public access, the sample audio and APK download.
+1. In your existing project, use **Root Directory** `web` if deploying the repository. Use the default root if deploying only the contents of that folder. Select **Other**, leave Build Command empty and keep the default Output Directory. Include `api/` and `assets/` in the deployment.
+2. In **Settings → Environment Variables**, add `SARVAM_API_KEY` as a sensitive variable for **Production**. The server reads it at runtime. Keep it out of browser scripts, version control and the APK. Only enable it for trusted preview deployments if needed.
+3. Deploy the updated code **after** saving the variable. [Vercel applies environment changes to new deployments](https://vercel.com/docs/environment-variables/managing-environment-variables). Open the production URL in a signed-out window and translate a new sentence to verify access and credits. A bundled example alone won't test the function.
+
+Public requests spend the owner's credits. The function limits payloads, operations and bursts per running instance. For a shared limit, set a [Vercel Firewall rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) by IP on `/api/sarvam` and monitor Sarvam usage. The built-in guard is not a spending cap.
+
+### Preview and test locally
+
+With `SARVAM_API_KEY` set in the server environment, run `npx vercel dev` from `web/` and use the localhost URL it prints. For a static preview without live requests, run `py -m http.server 4173 --bind 127.0.0.1 --directory web` from the repository root.
+
+Run `node --test tools/web.test.mjs` from the repository root with Node 22 or newer. The tests use mock API responses. The exported [course](web/assets/course.json) is included, so Vercel does not need an Android build. After editing the Android course, refresh the export from the repository root on Windows with a JDK and the Android SDK installed.
+
+```powershell
+.\gradlew.bat :app:compileDebugKotlin
+.\tools\export-web.ps1
+```
 
 ### Android download
 
-The website serves [Swalpa.apk](web/downloads/Swalpa.apk), a signed `publicDemo` build with a separate app ID and an empty developer key. Android users can add or remove their own key in **Home → Preferences**. Android stores custom keys locally. Keep the development APK private because it can contain the developer key from `.env`.
+The signed [Swalpa.apk](web/downloads/Swalpa.apk) uses the same Vercel function on first launch. The public build sends feature inputs to `https://swalpa-swalpa-web.vercel.app/api/sarvam` and contains no developer key. Deploy the function and APK together. Rotating the Vercel key only requires redeploying the server. If you change the production domain, update `SWALPA_ENDPOINT` in [app/build.gradle.kts](app/build.gradle.kts) and rebuild the download.
+
+**Home → Preferences** optionally accepts a personal key. With a personal key, the app calls Sarvam directly and enables the developer API Lab. Remove the personal key to resume hosted service. Keep development builds private because they can contain the developer key from `.env`.
 
 To update the download, run `.\gradlew.bat :app:assemblePublicDemo`. Sign the unsigned APK with the same private signing key, verify the signature with `apksigner verify` and replace only `web/downloads/Swalpa.apk`. Keep signing credentials outside the deployment and source control.
 
-## Using Swalpa
+## Using Swalpa on Android
 
 - **First launch** lets you try a phrase or listen to a metro example before continuing. You can skip the microphone and replay the introduction from Preferences.
 - **Translate** detects speech automatically. Tap the mic, speak and pause. [Saaras v4](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/select-output-mode) returns the English meaning, which Swalpa uses to look up or translate the Kannada phrase. The input field shows this meaning for editing. Swap directions for a Kannada reply in English.
@@ -47,9 +58,9 @@ To update the download, run `.\gradlew.bat :app:assemblePublicDemo`. Sign the un
 - **Snap & Speak** opens the camera or Android photo picker. Preview the picture, then choose **Send photo & get phrases**. Pick an intent to see a Kannada starter, pronunciation, meaning and a possible reply. Listen, bookmark, open Live Talk with the starter, practise the scene or review the starters. **Edit scene** sends only your description. **Explore a café example** loads bundled phrases without an upload.
 - **Ask about this photo** opens from the preview or phrase results. Type a question, tap a suggestion or dictate with the mic. Review the draft and press Send. Follow up in the same chat, play a Kannada line, save it, show it full screen or use it in Live Talk. A text-only scene also supports questions.
 - **Live talk** translates one turn at a time. Tap **To Kannada** to speak or **To English** for a Kannada reply, then pause or tap Stop. Swap the keyboard direction to type in English or Kannada. Play either language or slow down Kannada.
-- **Learn** follows 30 illustrated stops. Open Lessons to browse 67 lessons across ten chapters. Listen, identify a phrase, arrange words in longer expressions, then try it from memory. Speak or type in Kannada or Roman letters. Matching checks words against the lesson example and does not grade pronunciation. Start the related conversation from the completion screen.
+- **Learn** follows 30 stops through [17 illustrated Bengaluru locations](docs/trail.md). Tap a landmark or the **i** beside the place name for its story and a Kannada phrase. Browse with the arrows, then choose **Show on map** to visit a place without changing lesson progress. Open Lessons to browse 67 lessons across ten chapters. Listen, identify a phrase, arrange words in longer expressions, then try it from memory. Speak or type in Kannada or Roman letters. Matching checks words against the lesson example and does not grade pronunciation. Start the related conversation from the completion screen.
 - **Practice** includes twelve roles and a custom setting. Try Mixed, English or Kannada speech, turn off inline coaching under Hints and review the conversation at the end. Hear a reply trains listening. Catch the price progresses from tens through similar prices to larger fares.
-- **Saved** lets you search, organise bookmarks into collections, and review a filtered selection. Use Preferences for reading order, hidden English meanings, cache controls and your Sarvam key and developer settings including the API Lab.
+- **Saved** lets you search, organise bookmarks into collections, and review a filtered selection. Preferences controls reading order, hidden English meanings, offline storage and optional developer settings.
 
 ## Progress and offline use
 
@@ -59,7 +70,7 @@ The path, phrase library, typed recall and saved items work locally. The app cac
 
 ---
 
-## Snap & Speak privacy and setup
+## Android Snap & Speak privacy and setup
 
 Swalpa first asks for a short scene label, then generates Kannada phrases from that text. If the model cannot identify the scene, choose a suggested situation or describe it. Incomplete phrase sets can trigger one additional text-only request.
 
@@ -71,13 +82,14 @@ Swalpa resizes images to at most 1024 pixels on the long side and re-encodes the
 
 ## Tech Stack
 
-- **Language & UI**: Kotlin, Jetpack Compose, Material 3
+- **Android** uses Kotlin, Jetpack Compose and Material 3.
+- **Web** uses JavaScript modules, CSS, Web Audio and a Node.js Vercel function.
 - **Networking & Audio**: OkHttp, Android `AudioRecord` (16 kHz WAV), `MediaPlayer`
 - **AI Backend**: [Sarvam AI APIs](https://docs.sarvam.ai) (`api.sarvam.ai`)
 
 ---
 
-## Setup & Build
+## Android setup and build
 
 1. Create a `.env` file in the project root with your Sarvam API key (already listed in `.gitignore`):
    ```env

@@ -197,7 +197,7 @@ private val extra = mapOf(
 )
 
 // Stops and existing lesson IDs are stable even as the curriculum grows.
-internal val trailStops = bengaluruTrail.flatMap { it.lessons }.mapIndexed { i, main ->
+internal val trailStops = bengaluruTrail.mapIndexed { i, main ->
     listOfNotNull(essentials[main.id], compounds.getOrNull(i - 11), extra[main.id], main)
 }
 

@@ -22,18 +22,23 @@ android {
         applicationId = "com.sarvam.prototype"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
+        buildConfigField("String", "SWALPA_ENDPOINT", "\"\"")
         val escapedKey = readSarvamApiKey().replace("\\", "\\\\").replace("\"", "\\\"")
         buildConfigField("String", "SARVAM_API_KEY", "\"$escapedKey\"")
     }
+
+    // Package the same offline place cards as the static web preview.
+    sourceSets["main"].assets.srcDir(rootProject.file("web/assets/atlas"))
 
     buildTypes {
         // Distribute only this variant on the public website. It never embeds a developer key.
         create("publicDemo") {
             applicationIdSuffix = ".demo"
             buildConfigField("String", "SARVAM_API_KEY", "\"\"")
+            buildConfigField("String", "SWALPA_ENDPOINT", "\"https://swalpa-swalpa-web.vercel.app/api/sarvam\"")
             isDebuggable = false
             matchingFallbacks += listOf("release")
         }

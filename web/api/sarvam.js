@@ -37,6 +37,12 @@ function allow(headers, cost) {
   return active<12 && b.used<=60
 }
 
+function photo(value,optional=false) {
+  const image=text(value,1950000,optional)
+  if(image && !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(image)) throw invalid
+  return image
+}
+const costs = new Map([["snap",6],["identify",3],["dialogue",4],["question",5],["practice",3]])
 async function execute(action, request, api) {
   const type=request.headers.get("content-type")?.split(";")[0]
   if(action==="speech") {
@@ -45,25 +51,39 @@ async function execute(action, request, api) {
     const ascii=(i,n)=>String.fromCharCode(...wav.subarray(i,i+n))
     if(wav.length<48 || wav.length>1000000 || ascii(0,4)!=="RIFF" || ascii(8,4)!=="WAVE") throw invalid
     const mode=request.headers.get("x-speech-mode")
-    return api.speech(new Blob([wav],{type}),mode==="kn",mode==="mixed")
+    if(!["kn","en","mixed","codemix","translate","dictate"].includes(mode)) throw invalid
+    return api.speech(new Blob([wav],{type}),mode)
   }
   if(type!=="application/json") throw invalid
   const raw=await request.text()
-  if(raw.length>(action==="snap" ? 2000000 : 14000)) throw invalid
+  if(raw.length>(["snap","identify","question"].includes(action) ? 2000000 : 14000)) throw invalid
   let d
   try { d=JSON.parse(raw) } catch { throw invalid }
   if(!d || typeof d!=="object") throw invalid
   switch(action) {
     case "translate": return api.translate(text(d.text),d.reverse===true,d.voice===true)
-    case "audio": return api.audio(text(d.text),d.english===true,d.slow===true)
+    case "audio": {
+      const pace=Number.isFinite(d.pace) ? Math.max(.65,Math.min(1.4,d.pace)) : d.slow ? .78 : 1
+      return api.audio(text(d.text),d.english===true,pace,d.speaker==="ritu"?"ritu":"shubh")
+    }
+    case "identify": return api.identify(photo(d.image))
+    case "dialogue": return api.dialogue(text(d.scene), d.simple===true)
+    case "question": {
+      const history=list(d.history,6).map(turn=>({
+        question:text(turn?.question,500),answer:text(turn?.answer,1200),line:text(turn?.line,500,true)
+      }))
+      return api.question(photo(d.image,true),{
+        scene:text(d.scene,500,true),selected:text(d.selected,500,true),
+        possibleReply:text(d.possibleReply,500,true),question:text(d.question),history
+      })
+    }
     case "check": {
       const goal=d.goal
       return api.checkReply({kn:text(goal?.kn),roman:text(goal?.roman),en:text(goal?.en)},text(d.reply))
     }
     case "snap": {
-      const image=text(d.image,1950000,true)
+      const image=photo(d.image,true)
       const question=text(d.question,500,true), scene=text(d.scene,180,true)
-      if(image && !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(image)) throw invalid
       if(!image && !question && !scene) throw invalid
       const history=list(d.history,3).map(turn=>({
         question:text(turn?.question,500,true),lines:list(turn?.lines,3).map(line=>text(line))
@@ -74,7 +94,7 @@ async function execute(action, request, api) {
       const role=roles.find(r=>r.title===d.role)
       const setting=role?.context || text(d.setting,300)
       const history=list(d.history,12).map(turn=>({speaker:turn?.mine===true?"learner":"local",line:text(turn?.line)}))
-      return api.practice(role?.guide.role || "Play the other person in the learner’s setting.",setting,history,text(d.input))
+      return api.practice(role?.guide.role || "Play the other person in the learner’s setting.",setting,history,text(d.input),text(d.target,500,true))
     }
     default: throw invalid
   }
@@ -92,7 +112,7 @@ export default {
     if(!key) return fail("Online features aren’t configured yet. Try a built-in example.",503)
     if(Number(headers.get("content-length"))>2100000) return fail("Try a smaller file.",413)
     const action=url.searchParams.get("action")
-    if(!allow(headers,action==="snap" ? 6 : action==="practice" ? 3 : 1))
+    if(!allow(headers,costs.get(action) || 1))
       return fail("Lots of activity. Wait a minute and try again.",429)
     active++
     try {
