@@ -58,6 +58,20 @@ function intro(){
 }
 Object.assign(pages,{home,settings,intro})
 
+function welcome(){
+  const key="swalpa-welcome"
+  try { if(sessionStorage.getItem(key)) return } catch {}
+  const framed=$("aside").offsetWidth>0
+  const start=btn("Got it",()=>$("#sheet").close(),"purple","arrow")
+  start.autofocus=true
+  modal("Welcome to Swalpa",
+    banner(framed?"This phone is interactive!":"Try Swalpa right here!"),
+    el("p","",(framed?"Click anywhere inside the phone":"Tap a feature")+
+      " to translate a phrase, explore the map or practise a conversation. No download needed."),
+    start)
+  try { sessionStorage.setItem(key,"1") } catch {}
+}
+
 async function boot(){
   const load=async path=>{
     const response=await fetch(path)
@@ -76,6 +90,7 @@ async function boot(){
     if(b.dataset.to==="ride") go("role",{role:course.roles[0]})
   }
   openRoute()
+  if(!location.hash) welcome()
 }
 boot().catch(err=>{
   console.error(err)
