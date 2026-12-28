@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcfbf7">
+  <title>Swalpa — Everyday Kannada for Bengaluru</title>
+  <meta name="description" content="Learn Kannada through everyday Bengaluru situations. Try a photo, listen to a conversation and play a lesson on the city map. Try Swalpa online or download the Android app.">
+  <link rel="icon" href="assets/sa.svg">
+  <link rel="preload" href="assets/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap toolbar">
+    <a href="./" class="brand"><img src="assets/sa.svg" width="43" height="43" alt="">Swalpa</a>
+    <nav class="sections" aria-label="Explore Swalpa">
+      <a href="#try" id="jumpSnap">Snap &amp; Speak</a>
+      <a href="#situations">Situations</a>
+      <a href="#lessons">Lessons</a>
+    </nav>
+    <nav aria-label="App">
+      <a class="key" href="./">Open app</a>
+      <a class="download" href="downloads/Swalpa.apk" download="Swalpa.apk"><i data-i="android"></i> Download APK <i data-i="download"></i></a>
+    </nav>
+  </div>
+</header>
+<main>
+<div class="wrap hero">
+  <section class="scene" aria-label="Swalpa Android app preview">
+    <div class="phone">
+      <video id="tour" poster="assets/home.webp" preload="metadata" muted playsinline loop aria-label="Silent walkthrough of Swalpa on Android" src="assets/tour.mp4"></video>
+    </div>
+    <div class="transport">
+      <button id="pause" class="bare" aria-label="Play demo"><i data-i="play"></i></button>
+      <span>App demo</span>
+      <input aria-label="Seek app demo" id="seek" type="range" min="0" max="1000" value="0">
+      <button id="expand" class="bare" aria-label="Full screen"><i data-i="expand"></i></button>
+    </div>
+  </section>
+
+  <section class="workbench" aria-label="Try Swalpa">
+    <div class="headline">
+      <h1>Kannada for<br><em>Bengaluru life.</em></h1>
+      <div class="auto" aria-hidden="true"><img src="assets/home_auto.png" alt=""><i></i></div>
+    </div>
+    <p class="pitch">Snap a photo to find the right words. Try <a href="#situations">6 everyday situations</a> here and play <a href="#lessons">67 lessons</a> in the <a href="./#learn">web app</a>.</p>
+    <div class="panel" id="try">
+      <div class="tabs" role="tablist" aria-label="Tools">
+        <button role="tab" id="tab-snap" aria-controls="snap" aria-selected="true"><i data-i="camera"></i>Snap &amp; Speak</button>
+        <button role="tab" id="tab-translate" aria-controls="translate" aria-selected="false" tabindex="-1"><i data-i="translate"></i>Translate</button>
+        <button role="tab" id="tab-live" aria-controls="live" aria-selected="false" tabindex="-1"><i data-i="talk"></i> Live Talk</button>
+      </div>
+
+      <section class="tool" role="tabpanel" id="translate" aria-labelledby="tab-translate" hidden>
+        <div class="pair"><span id="src">Auto-detect</span><button class="swap" aria-label="Swap translation direction" title="Swap translation direction"><i data-i="swap"></i></button><span id="dst">Kannada</span></div>
+        <div class="editor">
+          <textarea id="input" aria-label="Phrase to translate" rows="2" maxlength="500" placeholder="Type or speak a phrase…"></textarea>
+          <button class="bare clear" aria-label="Clear phrase" hidden><i data-i="x"></i></button>
+          <div class="editrow">
+            <button class="mic" id="record" aria-label="Speak a phrase"><i data-i="mic"></i></button>
+            <small class="hint" id="recordHint"></small><small id="count">0 / 500</small>
+          </div>
+        </div>
+        <button id="go" class="primary">Translate <i data-i="arrow"></i></button>
+        <div id="result" aria-live="polite" hidden></div>
+        <div id="examples">
+          <div class="caption">Try an example</div>
+          <div class="examples"></div>
+        </div>
+      </section>
+
+      <section class="tool" id="live" role="tabpanel" aria-labelledby="tab-live" hidden>
+        <div class="between"><h2>Take turns speaking</h2><button id="resetTalk" class="link" hidden>Clear chat</button></div>
+        <div class="chat" role="log" aria-label="Conversation"></div>
+        <div class="liveIntro">
+          <img class="pixel" width="66" src="assets/home_headphones.png" alt="">
+          <p>Tap your mic, speak, then pause. Use the other mic for a Kannada reply.</p>
+          <button class="link" id="sampleChat">Try a sample conversation <i data-i="arrow"></i></button>
+        </div>
+        <div class="between liveOptions"><label><input type="checkbox" id="autoplay" checked> Play replies aloud</label><button id="keyboard" class="link"><i data-i="keyboard"></i> Type instead</button></div>
+        <div class="typing" hidden><input type="text" id="draft" maxlength="500" placeholder="Type your turn…" aria-label="Type a turn"></div>
+        <div class="turns">
+          <button class="turn" id="say"><i data-i="mic"></i> To Kannada</button>
+          <button class="turn" id="hear"><i data-i="mic"></i> To English</button>
+        </div>
+      </section>
+
+      <section class="tool" id="snap" role="tabpanel" aria-labelledby="tab-snap">
+        <div id="snapDemo">
+          <h2>One photo, three ways to start.</h2>
+          <div class="snapshot">
+            <div class="viewfinder">
+              <img src="assets/market.webp" alt="Fresh tomatoes on a Bengaluru vegetable stall">
+              <span>Example</span>
+            </div>
+            <div class="sampleLine">
+              <div id="marketLine" aria-live="polite"></div>
+              <div class="between">
+                <button id="listenSample" class="link"><i data-i="sound"></i>Listen</button>
+                <div class="pager">
+                  <button class="bare previous" aria-label="Previous phrase"><i data-i="arrow"></i></button>
+                  <small id="position"></small>
+                  <button class="bare next" aria-label="Next phrase"><i data-i="arrow"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="photoButtons">
+            <button class="primary" id="tryPhoto"><i data-i="camera"></i> Try your own photo</button>
+            <button class="primary" id="cameraNow" aria-label="Take a photo"><i data-i="camera"></i> Take photo</button>
+          </div>
+          <div class="snapLinks"><button class="link" id="describe">Describe a scene</button><button class="link" id="marketChat">Ask about this photo <i data-i="arrow"></i></button></div>
+        </div>
+        <div id="snapEditor" hidden>
+        <div class="between"><h2>What should I say?</h2><button class="link" id="resetPhoto" hidden>Start over</button></div>
+        <p class="intro">Share a scene to get useful Kannada phrases.</p>
+        <div class="drop">
+          <input type="file" id="picker" accept="image/*" hidden>
+          <input type="file" id="camera" accept="image/*" capture="environment" hidden>
+          <div id="pickPrompt">
+            <i data-i="image"></i>
+            <div><button id="choose" class="link">Choose a photo</button> or drop it here</div>
+            <small>JPG, PNG or WebP · up to 12 MB</small>
+            <button class="link" id="takePhoto"><i data-i="camera"></i> Take a photo</button>
+          </div>
+          <img id="preview" alt="Photo preview" hidden>
+        </div>
+        <div id="suggestions" hidden></div>
+        <div class="ask"><input id="question" type="text" maxlength="250" placeholder="Or describe the situation…" aria-label="Describe a situation or ask about your photo"></div>
+        <button id="analyze" class="primary">Get phrases <i data-i="arrow"></i></button>
+        <button id="samplePhoto" class="link"><img class="pixel" width="26" src="assets/home_market.png" alt=""> Back to the market example</button>
+        <small id="notice" hidden>Sending shares the resized photo and your question with Sarvam.</small>
+        </div>
+      </section>
+      <div id="status" role="status" hidden></div>
+    </div>
+    <div class="credit"><span class="sun" aria-hidden="true"></span>Powered by <strong>Sarvam AI</strong></div>
+  </section>
+</div>
+<section id="situations" class="chapter" aria-labelledby="situationTitle">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">Situations</div>
+      <h2 id="situationTitle">Hear both sides.</h2>
+      <p class="pitch">Pick a moment from your day. Hear what someone might ask, then try your reply in Kannada.</p>
+      <div id="places" role="group" aria-label="Pick a situation"></div>
+    </div>
+    <div class="panel conversation">
+      <div class="between"><h3 id="situationName"></h3><small>Tap to listen</small></div>
+      <div id="exchange" aria-live="polite"></div>
+      <button class="primary" id="practise"><i data-i="mic"></i> Practise my reply</button>
+      <form id="replyForm" hidden>
+        <div class="between"><strong>Your turn</strong><button class="link" type="button" id="showLine">Show example</button></div>
+        <p id="replyGoal"></p>
+        <input id="attempt" type="text" maxlength="240" placeholder="Kannada or Roman Kannada" aria-label="Your Kannada reply" autocomplete="off">
+        <div class="turns">
+          <button type="button" id="replyMic"><i data-i="mic"></i>Speak</button>
+          <button type="submit" id="checkReply">Check meaning</button>
+        </div>
+        <small id="replyStatus" role="status"></small>
+        <small>Prism checks the meaning of your reply.</small>
+      </form>
+      <div class="between"><button class="link" id="another">Another phrase</button><button class="toLive" id="continueLive"><i data-i="talk"></i>Open Live Talk</button></div>
+    </div>
+  </div>
+</section>
+<section id="lessons" class="chapter" aria-labelledby="lessonTitle">
+  <div class="wrap">
+    <div class="eyebrow">Lessons</div>
+    <h2 id="lessonTitle">Level up across Bengaluru.</h2>
+    <p class="pitch">Try three mini lessons and explore 17 places. Tap a place name for its story and a Kannada phrase. Play all 67 lessons across 30 stops in the <a href="./#learn">web app</a>.</p>
+    <div class="split trail">
+      <div>
+        <div class="map" role="group" aria-label="Choose a lesson on the path"></div>
+        <div class="placeBar" hidden>
+          <button id="prevPlace" aria-label="Previous place"><i data-i="arrow"></i></button>
+          <button id="aboutPlace" aria-haspopup="dialog"><span id="placeName"></span><b aria-hidden="true">i</b></button>
+          <button id="nextPlace" aria-label="Next place"><i data-i="arrow"></i></button>
+        </div>
+      </div>
+      <div class="panel quiz">
+        <div class="between"><h3 id="topic"></h3><span id="progress"></span></div>
+        <div id="exercise">
+          <p id="prompt"></p>
+          <div id="options"></div>
+          <div id="feedback" role="status"></div>
+          <button class="primary" id="advance" hidden>Next lesson <i data-i="arrow"></i></button>
+        </div>
+        <div id="finish" hidden>
+          <span class="star" aria-hidden="true"></span>
+          <h3>Three stops down!</h3>
+          <p>Keep learning on Android with new phrases, listening challenges and daily XP.</p>
+          <a class="primary" href="downloads/Swalpa.apk" download="Swalpa.apk"><i data-i="android"></i>Download APK</a>
+          <button class="link" id="replay">Play again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap between">
+  <a class="brand" href="./"><img src="assets/sa.svg" width="34" height="34" alt="">Swalpa</a>
+  <a class="download" href="downloads/Swalpa.apk" download="Swalpa.apk"><i data-i="android"></i> Get Swalpa for Android <i data-i="download"></i></a>
+</div></footer>
+<dialog id="postcard" aria-labelledby="placeTitle">
+  <div class="between">
+    <strong id="placeCount"></strong>
+    <button class="bare" id="closePlace" aria-label="Close place details"><i data-i="x"></i></button>
+  </div>
+  <div id="placeArt" class="pixel"></div>
+  <div class="placeText" aria-live="polite">
+    <h3 id="placeTitle"></h3>
+    <p id="placeStory"></p>
+    <div class="placePhrase"><b lang="kn"></b><strong></strong><span></span></div>
+  </div>
+  <div class="between">
+    <button class="bare" id="prevCard" aria-label="Previous place"><i data-i="arrow"></i></button>
+    <button class="primary" id="showPlace">Show on map</button>
+    <button class="bare" id="nextCard" aria-label="Next place"><i data-i="arrow"></i></button>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "swalpa-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test ../tools/web.test.mjs" }
+}

@@ -1,3 +1,4 @@
+import {setupTrail} from "./trail.js"
 import {market,situations,lessons} from "./guide.js"
 import {icon} from "./icons.js"
 import {capture,resize} from "./media.js"
@@ -33,8 +34,7 @@ $("#expand").onclick=async()=>{
 document.onfullscreenchange=()=>{video.controls=!!document.fullscreenElement}
 if(!matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(mediaState)
 
-let key="", resume, job, stopRecording, activeAudio
-const modal=$("#keys"), secret=$("#secret")
+let job, stopRecording, activeAudio
 function reveal(el) {
   requestAnimationFrame(()=>{
     if(!el.isConnected || el.hidden) return
@@ -43,39 +43,12 @@ function reveal(el) {
   })
 }
 function status(text="", error=false) {
-  const box=$("#status")
+  const box=job?.feedback || $("#status")
   box.hidden=!text
   box.textContent=text
   box.classList.toggle("error",error)
   if(text) reveal(box)
 }
-function askKey(action) {
-  resume=action
-  $("#remove").hidden=!key
-  modal.showModal()
-  secret.focus()
-}
-function setKey(value) {
-  key=value
-  $("#key b").hidden=!key
-  $("#key").title=key?"Manage the key for this tab":"Add your Sarvam API key"
-  $("#key").setAttribute("aria-label",key?"Manage current Sarvam API key":"Add Sarvam API key")
-  secret.value=""
-  modal.close()
-  status()
-}
-$("#key").onclick=()=>{cancel();askKey()}
-$("#closeKey").onclick=()=>modal.close()
-modal.onclose=()=>{secret.value="";resume=null}
-$("#remove").onclick=()=>setKey("")
-$("#access").onsubmit=e=>{
-  e.preventDefault()
-  if(!secret.value.trim()) return
-  const action=resume
-  setKey(secret.value.trim())
-  action?.()
-}
-
 const tabs=Array.from(document.querySelectorAll('[role="tab"]'))
 function select(tab) {
   cancel()
@@ -118,34 +91,37 @@ function locked(busy) {
   $(".panel").setAttribute("aria-busy",String(busy))
 }
 function cancel(){
+  if(job?.feedback) job.feedback.textContent=""
   job?.abort()
   job=null
+  resetReplyControls()
   locked(false)
   silence()
   status()
 }
-window.addEventListener("pagehide",()=>{cancel();setKey("")})
+window.addEventListener("pagehide",cancel)
 document.addEventListener("visibilitychange",()=>{if(document.hidden && stopRecording) cancel()})
-async function run(message, worker, needsKey=true) {
+async function run(message, worker, feedback=null) {
   if(job) return
-  if(needsKey && !key) return askKey(()=>run(message,worker))
   silence()
   const current=new AbortController()
   job=current
+  current.feedback=feedback
   locked(true)
+  if(feedback) setReplyBusy()
   status(message)
   const {signal}=current
   const timer=setTimeout(()=>current.abort(),90000)
   // Check the request again before touching a screen the user may have left.
-  const api=client(key,signal)
+  const api=client(signal)
   try {
-    await worker(api,signal)
-    if(job===current) status()
+    const outcome=await worker(api,signal)
+    if(job===current) status(feedback ? outcome : "")
   } catch(e) {
     if(job===current) status(signal.aborted?"Request timed out. Try again.":e.message || "Please try again.",true)
   } finally {
     clearTimeout(timer)
-    if(job===current){job=null;locked(false)}
+    if(job===current){job=null;locked(false);resetReplyControls()}
   }
 }
 
@@ -172,7 +148,7 @@ function listen(phrase,english=false) {
     signal.throwIfAborted()
     activeAudio=new Audio(src)
     try { await activeAudio.play() } catch { throw Error("Playback unavailable. Tap Listen to try again.") }
-  },!offline)
+  })
 }
 function render(phrase,rev,detail=true) {
   const {kn,roman,en}=phrase
@@ -319,9 +295,9 @@ function submit(live,rev,voice){
     if(live){
       draft.value=""
       appendTurn(phrase,rev)
-      if($("#autoplay").checked && (key || !rev || phrase===answer)) listenAfterTurn(phrase,rev)
+      if($("#autoplay").checked) listenAfterTurn(phrase,rev)
     } else display(phrase)
-  },!match)
+  })
 }
 // Release the transcription request before starting a separate audio request.
 function listenAfterTurn(phrase,rev){
@@ -357,7 +333,7 @@ function loadPhoto(file){
     preview.hidden=$("#resetPhoto").hidden=$("#notice").hidden=false
     $("#pickPrompt").hidden=$("#samplePhoto").hidden=true
     question.placeholder="Ask about this photo (optional)"
-  },false)
+  })
 }
 $("#tryPhoto").onclick=$("#choose").onclick=()=>$("#picker").click()
 $("#describe").onclick=()=>{
@@ -462,12 +438,13 @@ $("#marketChat").onclick=()=>run("Opening example…", async(_,signal)=>{
   $("#pickPrompt").hidden=true
   phrases({scene:"Vegetable market",phrases:market})
   requestAnimationFrame(()=>question.focus())
-},false)
+})
 $("#jumpSnap").onclick=()=>select($("#tab-snap"))
 
 const places=$("#places")
 let selectedPlace, alternate
 function showConversation() {
+  closePractice()
   const {speaker,hear,say,more}=selectedPlace
   const exchange=$("#exchange")
   exchange.replaceChildren()
@@ -519,6 +496,8 @@ $("#continueLive").onclick=()=>{
 const cleared=new Set()
 let current=0
 const map=$(".map"), options=$("#options"), advance=$("#advance"), feedback=$("#feedback")
+// Keep the three quizzes playable if the extra city guide cannot load.
+setupTrail(map).catch(error => console.warn("Place guide unavailable", error))
 function showProgress(){
   $("#progress").textContent=cleared.size+" / "+lessons.length+" complete"
   Array.from(map.children).forEach((btn,i)=>{
@@ -595,3 +574,81 @@ $("#replay").onclick=()=>{
   options.firstChild.focus()
 }
 openLesson(0)
+
+function resetReplyControls(){
+  $("#replyMic").replaceChildren(icon("mic"),"Speak")
+  $("#replyMic").classList.remove("recording")
+  for (const item of document.querySelectorAll("#replyMic, #checkReply, #attempt")) item.disabled=false
+}
+function setReplyBusy(){
+  for (const item of document.querySelectorAll("#replyMic, #checkReply, #attempt")) item.disabled=true
+}
+function closePractice(){
+  if(job?.feedback) cancel()
+  $("#replyForm").hidden=true
+  $("#practise").hidden=false
+  $("#attempt").value=""
+  $("#replyStatus").textContent=""
+}
+$("#practise").onclick=()=>{
+  cancel()
+  $("#replyStatus").hidden=false
+  $("#practise").hidden=true
+  $("#replyForm").hidden=false
+  $("#replyGoal").textContent=(alternate?selectedPlace.more:selectedPlace.say).en
+  $("#attempt").focus({preventScroll:true})
+  reveal($("#replyForm"))
+}
+$("#showLine").onclick=()=>{closePractice();reveal($("#exchange"))}
+$("#attempt").oninput=()=>$("#replyStatus").textContent=""
+$("#replyForm").onsubmit=e=>{e.preventDefault();tryReply(false)}
+$("#replyMic").onclick=()=>{
+  if(stopRecording && job?.feedback) return stopRecording()
+  tryReply(true)
+}
+function tryReply(voice){
+  const goal=alternate?selectedPlace.more:selectedPlace.say
+  const input=$("#attempt"), feedback=$("#replyStatus")
+  const normalizeReply=text=>normalize(text.normalize("NFC")).replace(/\s+/g," ")
+  const exact=text=>[goal.kn,goal.roman].some(example=>normalizeReply(text)===normalizeReply(example))
+  const success="That matches! You can use this reply."
+  if(job) return
+  if(!voice && !input.value.trim()){
+    feedback.hidden=false
+    feedback.textContent="Type a reply or choose Speak."
+    return input.focus()
+  }
+  if(!voice && exact(input.value)){
+    feedback.hidden=false
+    feedback.classList.remove("error")
+    feedback.textContent=success
+    return
+  }
+  run(voice?"Waiting for microphone…":"Checking meaning…", async(api,signal)=>{
+    if(voice){
+      const mic=$("#replyMic")
+      const wav=await capture(signal,stop=>{
+        stopRecording=stop
+        mic.disabled=false
+        mic.classList.add("recording")
+        mic.replaceChildren(icon("stop"),"Stop")
+        status("Listening… pause or tap stop.")
+      })
+      signal.throwIfAborted()
+      stopRecording=null
+      mic.disabled=true
+      mic.classList.remove("recording")
+      status("Recognizing Kannada…")
+      const transcript=await api.speech(wav,true)
+      signal.throwIfAborted()
+      input.value=transcript
+      if(exact(transcript)) return success
+      status("Checking meaning…")
+    }
+    const result=await api.checkReply(goal,input.value.trim())
+    if(result==="match") return "That gets the same idea across. Nice work!"
+    if(result==="different") return "That changes the meaning. Compare your reply with “"+goal.roman+"” and try again."
+    if(result==="english") return "Try saying it in Kannada. You can use Roman letters too."
+    return "I couldn’t tell if that matched. Check the words above or try the example."
+  },feedback)
+}

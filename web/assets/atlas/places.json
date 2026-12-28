@@ -1,0 +1,189 @@
+[
+  {
+    "name": "Lalbagh",
+    "title": "Lalbagh Botanical Garden",
+    "firstStop": 1,
+    "x": 57,
+    "fromBottom": 230,
+    "story": "The Glass House lights up for flower shows around Republic Day and Independence Day. Look for the iron ribs fanning out above the entrance.",
+    "kn": "ಹೂವಿನ ಪ್ರದರ್ಶನ ಎಲ್ಲಿ?",
+    "roman": "Hoovina pradarshana elli?",
+    "en": "Where is the flower show?"
+  },
+  {
+    "name": "VV Puram",
+    "title": "VV Puram Food Street",
+    "firstStop": 4,
+    "x": 161,
+    "fromBottom": 534,
+    "story": "Locals call this stretch Thindi Beedi, or snack street. The old V.B. Bakery is a good landmark to meet by before you start tasting your way down it.",
+    "kn": "ಒಂದು ಮಸಾಲೆ ದೋಸೆ ಕೊಡಿ.",
+    "roman": "Ondu masaale dose kodi.",
+    "en": "One masala dosa, please."
+  },
+  {
+    "name": "KR Market",
+    "title": "Krishna Rajendra Market",
+    "firstStop": 7,
+    "x": 52,
+    "fromBottom": 829,
+    "story": "Look above the bustle for a clock between two red towers. Down below, flower sellers trade jasmine, roses and marigolds from early morning.",
+    "kn": "ಮಲ್ಲಿಗೆ ಎಷ್ಟು?",
+    "roman": "Mallige eshtu?",
+    "en": "How much is the jasmine?"
+  },
+  {
+    "name": "Majestic",
+    "title": "Kempegowda Bus Station",
+    "firstStop": 10,
+    "x": 161,
+    "fromBottom": 1115,
+    "story": "From above, the bus platforms curl around each other like a fan. Nearby, the Green and Purple metro lines meet beneath Majestic.",
+    "kn": "ಈ ಬಸ್ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತೆ?",
+    "roman": "Ee bus ellige hogutte?",
+    "en": "Where does this bus go?"
+  },
+  {
+    "name": "MG Road",
+    "title": "MG Road Boulevard",
+    "firstStop": 13,
+    "x": 159,
+    "fromBottom": 1329,
+    "story": "The Purple Line runs above the boulevard. At street level, the space under the viaduct doubles as a place for art and performances.",
+    "kn": "ಮೆಟ್ರೋ ನಿಲ್ದಾಣ ಎಲ್ಲಿದೆ?",
+    "roman": "Metro nildaana ellide?",
+    "en": "Where is the metro station?"
+  },
+  {
+    "name": "Indiranagar",
+    "title": "Indiranagar",
+    "firstStop": 14,
+    "x": 52,
+    "fromBottom": 1434,
+    "story": "The big pitched roof of Toit is a familiar sight on 100 Feet Road. Turn down a side street and the busy restaurant strip gives way to quiet, leafy lanes.",
+    "kn": "ಇಲ್ಲಿ ಎಡಕ್ಕೆ ತಿರುಗಿ.",
+    "roman": "Illi edakke tirugi.",
+    "en": "Turn left here."
+  },
+  {
+    "name": "Church Street",
+    "title": "Church Street",
+    "firstStop": 16,
+    "x": 158,
+    "fromBottom": 1730,
+    "story": "Look up for the blue façade of Blossom Book House. Inside, shelves of second-hand books stretch almost to the ceiling.",
+    "kn": "ಕನ್ನಡ ಪುಸ್ತಕಗಳು ಎಲ್ಲಿವೆ?",
+    "roman": "Kannada pustakagalu ellive?",
+    "en": "Where are the Kannada books?"
+  },
+  {
+    "name": "Ulsoor Lake",
+    "title": "Ulsoor Lake",
+    "firstStop": 19,
+    "x": 162,
+    "fromBottom": 1908,
+    "story": "You’ll hear this lake called Halasuru too. What looks like one long stretch of trees from the shore breaks into little islands from above.",
+    "kn": "ನಾನು ಕೆರೆ ಹತ್ತಿರ ಇದ್ದೀನಿ.",
+    "roman": "Naanu kere hattira iddeeni.",
+    "en": "I’m near the lake."
+  },
+  {
+    "name": "Sankey Tank",
+    "title": "Sankey Tank",
+    "firstStop": 20,
+    "x": 50,
+    "fromBottom": 2016,
+    "story": "This lake between Malleshwaram and Sadashivanagar was built as a reservoir. Today, walkers follow its curving railings to watch birds over the water.",
+    "kn": "ಒಂದು ಸುತ್ತು ಹಾಕೋಣವಾ?",
+    "roman": "Ondu suttu haakonavaa?",
+    "en": "Shall we walk a lap?"
+  },
+  {
+    "name": "Cubbon Park",
+    "title": "Cubbon Park",
+    "firstStop": 21,
+    "x": 54,
+    "fromBottom": 2226,
+    "story": "That red building among the trees is Seshadri Iyer Memorial Hall. It houses the State Central Library, so you can pair a park walk with a few quiet pages.",
+    "kn": "ಗ್ರಂಥಾಲಯ ಯಾವ ಕಡೆ?",
+    "roman": "Granthalaya yaava kade?",
+    "en": "Which way is the library?"
+  },
+  {
+    "name": "Chinnaswamy",
+    "title": "M. Chinnaswamy Stadium",
+    "firstStop": 24,
+    "x": 54,
+    "fromBottom": 2416,
+    "story": "On a match day you may hear the crowd from Cubbon Park. This cricket ground is home to Royal Challengers Bengaluru. Spot the narrow pitch in the middle of the oval.",
+    "kn": "ಪಂದ್ಯ ಯಾವಾಗ ಶುರು?",
+    "roman": "Pandya yaavaaga shuru?",
+    "en": "When does the match start?"
+  },
+  {
+    "name": "Bengaluru Palace",
+    "title": "Bangalore Palace",
+    "firstStop": 25,
+    "x": 158,
+    "fromBottom": 2529,
+    "story": "The round towers and notched roofline belong to a Tudor-style palace. Look closely at the entrance to see how ivy wraps around the stonework.",
+    "kn": "ಅರಮನೆ ಎಷ್ಟು ಗಂಟೆಗೆ ತೆರೆಯುತ್ತೆ?",
+    "roman": "Aramane eshtu gantege tereyutte?",
+    "en": "What time does the palace open?"
+  },
+  {
+    "name": "Kanteerava",
+    "title": "Sree Kanteerava Stadium",
+    "firstStop": 26,
+    "x": 54,
+    "fromBottom": 2616,
+    "story": "Bengaluru FC fans call this ground the Fortress. The red running track wraps around the football pitch, so sprinters and footballers share the stadium.",
+    "kn": "ಎರಡು ಟಿಕೆಟ್ ಕೊಡಿ.",
+    "roman": "Eradu ticket kodi.",
+    "en": "Two tickets, please."
+  },
+  {
+    "name": "ISKCON Temple",
+    "title": "ISKCON Temple",
+    "firstStop": 27,
+    "x": 160,
+    "fromBottom": 2731,
+    "story": "On Hare Krishna Hill in Rajajinagar, white temple towers frame bands of blue glass. Look up for the gold details at their tips.",
+    "kn": "ಪ್ರವೇಶ ದ್ವಾರ ಎಲ್ಲಿದೆ?",
+    "roman": "Pravesha dvaara ellide?",
+    "en": "Where is the entrance?"
+  },
+  {
+    "name": "UB City",
+    "title": "UB City",
+    "firstStop": 28,
+    "x": 54,
+    "fromBottom": 2839,
+    "story": "The gold spire of UB Tower rises above the trees near Cubbon Park. Walk past the shops and the complex opens out into a plaza lined with cafés.",
+    "kn": "ಇಲ್ಲಿ ಸಿಗೋಣವಾ?",
+    "roman": "Illi sigonavaa?",
+    "en": "Shall we meet here?"
+  },
+  {
+    "name": "IISc",
+    "title": "Indian Institute of Science",
+    "firstStop": 29,
+    "x": 160,
+    "fromBottom": 2934,
+    "story": "Founded in 1909, IISc grew out of Jamsetji Tata’s idea for a research institute. The tall central tower marks the main building on its wooded campus.",
+    "kn": "ಒಳಗೆ ಹೋಗಬಹುದಾ?",
+    "roman": "Olage hogabahudaa?",
+    "en": "May I go inside?"
+  },
+  {
+    "name": "Vidhana Soudha",
+    "title": "Vidhana Soudha",
+    "firstStop": 30,
+    "x": 108,
+    "fromBottom": 3101,
+    "story": "Karnataka’s legislature meets beneath these domes. Across the road stands the red Attara Kacheri, home to the Karnataka High Court.",
+    "kn": "ಅದು ಯಾವ ಕಟ್ಟಡ?",
+    "roman": "Adu yaava kattada?",
+    "en": "Which building is that?"
+  }
+]

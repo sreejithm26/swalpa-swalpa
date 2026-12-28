@@ -245,9 +245,31 @@ h3{font-size:22px;line-height:1.4;letter-spacing:-.7px;margin:0;font-weight:800}
 .map{border:2px solid var(--ink);position:relative;background:url(assets/bengaluru_trail.png) center 91% /100% auto;aspect-ratio:1.23;border-radius:24px;box-shadow:0 4px var(--ink);image-rendering:pixelated}
 .checkpoint{position:absolute;transform:translate(-50%,-50%);flex-direction:column;gap:8px}
 .checkpoint:active:not(:disabled){transform:translate(-50%,calc(-50% + 1px))}
-.checkpoint:nth-child(1){top:81%;left:49%}
-.checkpoint:nth-child(2){top:50%;left:44%}
-.checkpoint:nth-child(3){top:17%;left:58%}
+.checkpoint:nth-child(1){top:83%;left:48%}
+.checkpoint:nth-child(2){top:50%;left:var(--checkpoint,69%)}
+.checkpoint:nth-child(3){top:17%;left:52%}
+.map.right .checkpoint:nth-child(2):before{right:auto;left:95%;transform-origin:top left}
+.map.finale .checkpoint:nth-child(2){left:81%;top:17%}
+.map.finale .checkpoint:nth-child(3){left:19%}
+.map.finale .checkpoint:nth-child(3):before{right:auto;left:95%;transform-origin:top left}
+.placeBar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:16px}
+.placeBar button{background:white;border:2px solid var(--ink);border-radius:13px;box-shadow:0 3px var(--ink);min-width:46px;min-height:46px}
+.placeBar button:hover{background:var(--pale)}
+#prevPlace svg,#prevCard svg{transform:rotate(180deg)}
+#aboutPlace{padding:6px 12px;font-size:clamp(13px,2.6vw,16px);font-weight:800}
+#aboutPlace b{background:var(--purple);color:white;border-radius:50%;font:bold 17px/23px Georgia,serif;width:23px;flex-shrink:0}
+#postcard{background:#fffaea;width:min(378px,93%);border:2px solid var(--ink)}
+#postcard .between{padding:8px 14px}
+#postcard .bare{height:44px;width:44px}
+#postcard .primary{margin:0;width:auto;padding:0 18px;font-size:15px}
+#postcard .between:last-child{padding-bottom:16px}
+#placeCount{font-size:12px;color:var(--purple);letter-spacing:1px;padding-left:6px}
+#placeArt{background-image:url(assets/bengaluru_trail.png);aspect-ratio:1.65}
+.placeText{padding:18px 20px 6px}
+.placeText h3{font-size:22px;line-height:1.2;margin:0}
+.placeText p{color:var(--ink);line-height:1.45}
+.placePhrase{display:grid;gap:3px;margin-top:16px;padding:12px 14px;background:#dfd3ff;border-radius:14px;border:1.5px solid var(--ink);box-shadow:0 2px var(--ink);font-size:14px}
+.placePhrase b{font-size:18px}.placePhrase strong{color:#5133a5;font-size:15px}
 .number{display:grid;place-items:center;width:clamp(36px,4vw,58px);aspect-ratio:1;box-shadow:0 4px var(--ink),inset 0 -5px #23173718;background:#fff8ea;color:var(--ink);border-radius:50%;border:3px solid var(--ink);font-size:22px;font-weight:800}
 .flag{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:8px;font-size:13px;line-height:1;padding:6px 10px;font-weight:800;white-space:nowrap}
 .checkpoint[aria-pressed=true] .number,.checkpoint:hover .number{background:var(--gold)}
@@ -325,4 +347,16 @@ footer .download{font-size:14px;padding:12px 18px;border-radius:12px}
   #cameraNow{display:flex;color:var(--ink);background:var(--gold);box-shadow:0 3px 0 #b67c28}
 }
 @media(max-width:365px){.photoButtons .primary{font-size:12px}}
+
+
+.conversation:has(#practise[hidden]) #exchange>:nth-child(n+3){display:none}
+#replyForm{padding:17px 0 0}
+#replyGoal{margin:6px 0 12px}
+#replyForm .turns{margin:12px 0}
+#replyForm .turns button{flex:1;font-size:14px;background:var(--pale);color:var(--purple);min-height:44px;border-radius:12px}
+#replyForm .turns #checkReply{background:var(--purple);color:white;flex:1.35}
+#replyForm .turns .recording{background:var(--gold);color:var(--ink)}
+#replyStatus:not(:empty){font-weight:700;font-size:15px;color:#42238a;margin:8px 0}
+#replyStatus.error:not(:empty){color:#952c20}
+#practise{height:44px;font-size:15px}
 
