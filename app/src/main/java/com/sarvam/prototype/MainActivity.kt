@@ -7,14 +7,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.sarvam.prototype.audio.AudioPlayer
+import com.sarvam.prototype.data.SavedPhrase
 import com.sarvam.prototype.data.PhraseCache
 import com.sarvam.prototype.data.SarvamApiClient
 import com.sarvam.prototype.data.SarvamConfigStore
 import com.sarvam.prototype.ui.screens.EntryPoint
 import com.sarvam.prototype.ui.screens.LaunchScreen
 import com.sarvam.prototype.ui.screens.MainAppShell
+import com.sarvam.prototype.ui.screens.OnboardingScreen
 import com.sarvam.prototype.ui.theme.SarvamTheme
 
 class MainActivity : ComponentActivity() {
@@ -31,22 +34,29 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             SarvamTheme {
-                var entry by remember {
-                    mutableStateOf(if (configStore.hasCompletedOnboarding()) EntryPoint.HOME else null)
-                }
-                val start = entry
-                if (start == null) {
-                    LaunchScreen { destination ->
+                var welcome by rememberSaveable { mutableStateOf(!configStore.hasCompletedOnboarding()) }
+                var pending by rememberSaveable { mutableStateOf<EntryPoint?>(null) }
+                var entry by remember { mutableStateOf(EntryPoint.HOME) }
+                var starter by remember { mutableStateOf<SavedPhrase?>(null) }
+                val destination = pending
+                if (welcome && destination == null) {
+                    LaunchScreen { pending = it }
+                } else if (welcome && destination != null) {
+                    OnboardingScreen(destination, apiClient, audioPlayer, onBack = { pending = null }) { phrase ->
                         configStore.setOnboardingCompleted(true)
                         entry = destination
+                        starter = phrase
+                        pending = null
+                        welcome = false
                     }
                 } else {
                     MainAppShell(
-                        initial = start,
+                        initial = entry,
+                        firstPhrase = starter,
                         configStore = configStore,
                         apiClient = apiClient,
                         audioPlayer = audioPlayer,
-                        onReplayOnboarding = { entry = null }
+                        onReplayOnboarding = { welcome = true }
                     )
                 }
             }

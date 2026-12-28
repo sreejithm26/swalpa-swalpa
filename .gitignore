@@ -9,6 +9,12 @@ Swalpa-Design-Kit/
 build/
 app/build/
 *.apk
+!web/downloads/Swalpa.apk
+*.p12
+*.jks
+*.keystore
+.vercel/
+.kotlin/
 *.aab
 *.ap_
 

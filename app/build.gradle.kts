@@ -30,6 +30,13 @@ android {
     }
 
     buildTypes {
+        // Distribute only this variant on the public website. It never embeds a developer key.
+        create("publicDemo") {
+            applicationIdSuffix = ".demo"
+            buildConfigField("String", "SARVAM_API_KEY", "\"\"")
+            isDebuggable = false
+            matchingFallbacks += listOf("release")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

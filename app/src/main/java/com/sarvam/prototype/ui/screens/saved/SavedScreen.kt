@@ -75,6 +75,71 @@ fun SavedScreen(
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
+                val hasDefault = com.sarvam.prototype.BuildConfig.SARVAM_API_KEY.isNotBlank()
+                var editingKey by rememberSaveable { mutableStateOf(!hasDefault && !configStore.hasCustomApiKey()) }
+                SecondaryPillButton(
+                    text = if (editingKey) "Hide API settings" else "Sarvam API key",
+                    icon = Icons.Rounded.Key, onClick = { editingKey = !editingKey }
+                )
+                if (editingKey) {
+                    Spacer(Modifier.height(12.dp))
+                    EyebrowLabel("Sarvam API Key")
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    SolidCard(contentPadding = PaddingValues(16.dp)) {
+                        Text(
+                            "Active key: ${configStore.getMaskedKey()}",
+                            color = charcoal,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            if (configStore.hasCustomApiKey()) "Using custom key saved on device."
+                            else if (hasDefault) "Using the default key." else "Add your key to use online features.",
+                            color = Color(0xFF5E5972),
+                            fontSize = 13.sp
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = apiKeyInput,
+                            onValueChange = { apiKeyInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            label = { Text("Sarvam API subscription key") },
+                            visualTransformation = PasswordVisualTransformation(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color(0xFFFAFAFC),
+                                unfocusedContainerColor = Color(0xFFFAFAFC),
+                                focusedBorderColor = charcoal,
+                                unfocusedBorderColor = Color(0xFFE7E6EE)
+                            )
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        BoldVioletButton(
+                            text = "Save custom key",
+                            icon = Icons.Rounded.Key,
+                            enabled = apiKeyInput.isNotBlank(),
+                            onClick = {
+                                configStore.setCustomApiKey(apiKeyInput)
+                                apiKeyInput = ""
+                                editingKey = false
+                                status = "Custom API key saved locally."
+                            }
+                        )
+                        if (configStore.hasCustomApiKey()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            SecondaryPillButton(
+                                text = if (hasDefault) "Use default key" else "Remove key",
+                                onClick = {
+                                    configStore.clearCustomApiKey()
+                                    status = "Custom key removed."
+                                }
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
                 PromptCard("Reading practice", "How do you like to read?", Lilac)
                 Spacer(Modifier.height(14.dp))
                 ReadingMode.entries.forEach { mode ->
@@ -162,62 +227,6 @@ fun SavedScreen(
                     Text("Counts only. A transcript may still contain mistakes.", fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
                     SecondaryPillButton("Open API Lab", onLab)
-                    Spacer(Modifier.height(16.dp))
-                    EyebrowLabel("Sarvam API Key")
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    SolidCard(contentPadding = PaddingValues(16.dp)) {
-                        Text(
-                            "Active key: ${configStore.getMaskedKey()}",
-                            color = charcoal,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            if (configStore.hasCustomApiKey()) "Using custom key saved on device."
-                            else "Using the default key.",
-                            color = Color(0xFF5E5972),
-                            fontSize = 13.sp
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedTextField(
-                            value = apiKeyInput,
-                            onValueChange = { apiKeyInput = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            label = { Text("Override API subscription key") },
-                            visualTransformation = PasswordVisualTransformation(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFFFAFAFC),
-                                unfocusedContainerColor = Color(0xFFFAFAFC),
-                                focusedBorderColor = charcoal,
-                                unfocusedBorderColor = Color(0xFFE7E6EE)
-                            )
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        BoldVioletButton(
-                            text = "Save custom key",
-                            icon = Icons.Rounded.Key,
-                            enabled = apiKeyInput.isNotBlank(),
-                            onClick = {
-                                configStore.setCustomApiKey(apiKeyInput)
-                                apiKeyInput = ""
-                                status = "Custom API key saved locally."
-                            }
-                        )
-                        if (configStore.hasCustomApiKey()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            SecondaryPillButton(
-                                text = "Use default key",
-                                onClick = {
-                                    configStore.clearCustomApiKey()
-                                    status = "Using the default key."
-                                }
-                            )
-                        }
-                    }
-
                 }
                 status?.let {
                     Spacer(modifier = Modifier.height(10.dp))

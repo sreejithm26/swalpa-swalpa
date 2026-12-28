@@ -116,7 +116,7 @@ fun ConversationScreen(
     lateinit var speech: SpeechControls
     speech = rememberSpeechControls(apiClient, audioPlayer) { language, text ->
         if (practice) study.log("speaking")
-        send(text, language == SpeechInput.English, speech)
+        send(text, language == SpeechInput.Auto || language == SpeechInput.English, speech)
     }
     val recording = speech.recording
     val processing = pending.isNotEmpty() || speech.transcribing
@@ -219,11 +219,11 @@ fun ConversationScreen(
                         }
                     }
                     Spacer(Modifier.height(22.dp))
-                    Text(if (practice) "Start the conversation" else "Who’s speaking?",
+                    Text(if (practice) "Start the conversation" else "Take turns speaking",
                         fontSize = 24.sp, fontWeight = FontWeight.Black, lineHeight = 30.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(if (practice) "Speak or type your first line. Use English, Kannada or a mix."
-                        else "Tap the speaker’s language below. Pause or tap stop to hear the translation.",
+                        else "Tap “To Kannada” for your turn and “To English” when they reply in Kannada.",
                         Modifier.padding(horizontal = 18.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         color = Color.DarkGray)
                 }
@@ -260,7 +260,7 @@ fun ConversationScreen(
             Text("Retry this message")
         }
         if (speech.transcribing) {
-            Text("Transcribing…")
+            Text("Processing speech…")
             LinearProgressIndicator(Modifier.fillMaxWidth())
         } else if (recording != null) Text("Listening… pause or tap Stop", color = Color(0xFF06534D))
         if (practice && !busy && draft.isBlank()) {
@@ -269,7 +269,7 @@ fun ConversationScreen(
         }
         if (!practice) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (english) "Next · English" else "Next · Kannada",
+                Text(if (english) "Typing in English" else "Typing in Kannada",
                     Modifier.weight(1f), fontSize = 13.sp, color = Color.DarkGray)
                 TextButton(onClick = { english = !english }, enabled = !busy) {
                     Icon(Icons.Rounded.SwapHoriz, null)
@@ -290,11 +290,16 @@ fun ConversationScreen(
             }
         )
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val languages = if (practice) listOf(when (mic) { "English" -> SpeechInput.English; "Kannada" -> SpeechInput.Kannada; else -> SpeechInput.Practice }) else listOf(SpeechInput.English, SpeechInput.Kannada)
+            val languages = if (practice) listOf(when (mic) { "English" -> SpeechInput.English; "Kannada" -> SpeechInput.Kannada; else -> SpeechInput.Practice }) else listOf(SpeechInput.Auto, SpeechInput.Kannada)
             languages.forEach { language ->
                 val active = recording == language
                 TrailButton(
-                    text = if (active) "Stop" else if (practice) "Speak your reply" else language.name,
+                    text = when {
+                        active -> "Stop"
+                        practice -> "Speak your reply"
+                        language == SpeechInput.Auto -> "To Kannada"
+                        else -> "To English"
+                    },
                     onClick = {
                         focus.clearFocus()
                         problem = null
@@ -376,7 +381,7 @@ private fun ConversationBubble(
         ).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
             Text(
                 if (practice) { if (turn.mine) "You" else "Practice partner" }
-                else if (turn.mine) "English → Kannada" else "Kannada → English",
+                else if (turn.mine) "To Kannada" else "Kannada → English",
                 color = TrailInk, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp
             )
             if (phrase == null) {

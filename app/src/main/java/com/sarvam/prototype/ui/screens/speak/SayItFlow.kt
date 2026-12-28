@@ -34,13 +34,14 @@ fun SayItFlowScreen(
     onToggleSave: (SavedPhrase) -> Unit,
     onShowFullscreen: (SavedPhrase) -> Unit,
     onListenReply: (SavedPhrase?, Boolean) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    firstPhrase: SavedPhrase? = null
 ) {
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     var english by rememberSaveable { mutableStateOf(true) }
-    var input by rememberSaveable { mutableStateOf("") }
-    var phrase by rememberSaveable { mutableStateOf<SavedPhrase?>(null) }
+    var input by rememberSaveable { mutableStateOf(firstPhrase?.english.orEmpty()) }
+    var phrase by rememberSaveable { mutableStateOf(firstPhrase) }
     var waiting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val examples = remember(initialSituation) {
@@ -83,14 +84,14 @@ fun SayItFlowScreen(
         }
         val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         if (phrase == null && !keyboard && !busy) {
-            CityBanner(if (english) "English to Kannada" else "Kannada to English",
+            CityBanner(if (english) "Speak or type" else "Kannada to English",
                 if (english) "What would you like to say?" else "What did you hear?",
                 fill = if (english) Mango else Sky)
         }
         Row(Modifier.fillMaxWidth().background(Color(0xFFF3F1F9), RoundedCornerShape(16.dp)).padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly) {
-            Text(if (english) "English" else "Kannada", fontWeight = FontWeight.Bold)
+            Text(if (english) "Auto-detect" else "Kannada", fontWeight = FontWeight.Bold)
             FilledIconButton(colors = IconButtonDefaults.filledIconButtonColors(containerColor = TrailInk, contentColor = Color.White), enabled = !busy, onClick = {
                 speech.silence()
                 speech.error = null
@@ -125,13 +126,13 @@ fun SayItFlowScreen(
                 onClick = {
                     focus.clearFocus()
                     error = null
-                    speech.toggle(if (english) SpeechInput.English else SpeechInput.Kannada)
+                    speech.toggle(if (english) SpeechInput.Auto else SpeechInput.Kannada)
                 }
             ) { Icon(if (listening) Icons.Rounded.Stop else Icons.Rounded.Mic, if (listening) "Stop" else "Speak") }
             PrimaryPillButton(
                 when {
                     listening -> "Listening… tap stop"
-                    speech.transcribing -> "Transcribing…"
+                    speech.transcribing -> "Processing speech…"
                     waiting -> "Translating…"
                     phrase != null -> "New translation"
                     else -> if (english) "Get Kannada" else "Get English"

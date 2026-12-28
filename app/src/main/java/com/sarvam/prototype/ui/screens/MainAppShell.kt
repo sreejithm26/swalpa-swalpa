@@ -32,7 +32,7 @@ import com.sarvam.prototype.ui.screens.speak.*
 
 private sealed interface Destination {
     data class Phrases(val situation: String) : Destination
-    data class Translate(val situation: String = "General") : Destination
+    data class Translate(val situation: String = "General", val first: SavedPhrase? = null) : Destination
     data class Live(val first: SavedPhrase? = null, val fromEnglish: Boolean = true, val help: Boolean = false) : Destination
     data class Lesson(val lesson: LessonStep) : Destination
     data class SnapChat(val session: SnapSession) : Destination
@@ -50,6 +50,7 @@ private sealed interface Destination {
 @Composable
 fun MainAppShell(
     initial: EntryPoint,
+    firstPhrase: SavedPhrase?,
     configStore: SarvamConfigStore,
     apiClient: SarvamApiClient,
     audioPlayer: AudioPlayer,
@@ -62,8 +63,8 @@ fun MainAppShell(
     val stack = remember {
         mutableStateListOf<Destination>().apply {
             if (restoreSnap) add(Destination.Snap()) else when (initial) {
-                EntryPoint.TRANSLATE -> add(Destination.Translate())
-                EntryPoint.LIVE -> add(Destination.Live())
+                EntryPoint.TRANSLATE -> add(Destination.Translate(first = firstPhrase))
+                EntryPoint.LIVE -> add(Destination.Live(first = firstPhrase))
                 else -> Unit
             }
         }
@@ -150,6 +151,7 @@ fun MainAppShell(
                         )
                         is Destination.Translate -> SayItFlowScreen(
                             page.situation, apiClient, audioPlayer, saved, ::toggle, ::show,
+                            firstPhrase = page.first,
                             onListenReply = { phrase, english -> open(Destination.Live(phrase, english)) },
                             onBack = ::back
                         )

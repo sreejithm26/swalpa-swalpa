@@ -18,7 +18,7 @@ import kotlinx.coroutines.*
 import java.io.File
 
 internal enum class SpeechInput(val language: String?) {
-    English("en-IN"), Kannada("kn-IN"), Practice(null)
+    Auto("unknown"), English("en-IN"), Kannada("kn-IN"), Practice(null)
 }
 
 internal class SpeechControls(
@@ -72,7 +72,12 @@ internal class SpeechControls(
                     return@launch
                 }
                 study.log("mic:" + language.name)
-                val result = client.speechToText(output, languageCode = language.language)
+                // Saaras translate mode detects the speaker and returns the English
+                // meaning used by the phrase book and the Kannada translator.
+                val result = client.speechToText(
+                    output, languageCode = language.language,
+                    mode = if (language == SpeechInput.Auto) "translate" else "transcribe"
+                )
                 val first = result.getOrNull()?.transcript.orEmpty().trim()
                 val text = when {
                     first.isNotEmpty() -> first
@@ -83,7 +88,7 @@ internal class SpeechControls(
                         .getOrThrow().transcript
                     else -> result.getOrThrow().transcript
                 }
-                if (text.isBlank()) error = "No speech detected. Try again or type."
+                if (text.isBlank()) error = "No speech detected. Tap the mic to try again."
                 else {
                     study.log("transcribed:" + language.name)
                     onSpeech(language, text.trim())
@@ -91,7 +96,7 @@ internal class SpeechControls(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = if (transcribing) e.userMessage() else "Recording interrupted. Tap the mic again or type."
+                error = if (transcribing) e.userMessage() else "Recording interrupted. Tap the mic to try again."
             } finally {
                 recording = null
                 transcribing = false
@@ -143,7 +148,7 @@ internal fun rememberSpeechControls(
         val requested = pending
         pending = null
         if (allowed && requested != null) controls.record(requested, latest)
-        else if (!allowed) controls.error = "Microphone access is off. You can still type."
+        else if (!allowed) controls.error = "Microphone access is off. Allow it to use voice input."
     }
     SideEffect {
         controls.request = {

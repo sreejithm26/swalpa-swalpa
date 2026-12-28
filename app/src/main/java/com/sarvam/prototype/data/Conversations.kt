@@ -93,7 +93,7 @@ internal suspend fun SarvamApiClient.translatePhrase(
         else it.kannada.matchKey() == key || it.roman.matchKey() == key
     }?.let { return it }
 
-    val cacheKey = "$fromEnglish|$input"
+    val cacheKey = if (fromEnglish) "spoken-kn|$input" else "false|$input"
     withContext(Dispatchers.IO) { cache?.translated(cacheKey) }?.let { return it.copy(situation = situation) }
     val source = if (!fromEnglish && input.none { it in '\u0C80'..'\u0CFF' } && input.any { it.isLetter() }) {
         transliterate(input, "en-IN", "kn-IN").getOrThrow().transliteratedText
@@ -101,7 +101,9 @@ internal suspend fun SarvamApiClient.translatePhrase(
     val result = translate(
         input = source,
         sourceLanguageCode = if (fromEnglish) "en-IN" else "kn-IN",
-        targetLanguageCode = if (fromEnglish) "kn-IN" else "en-IN"
+        targetLanguageCode = if (fromEnglish) "kn-IN" else "en-IN",
+        mode = if (fromEnglish) "classic-colloquial" else "modern-colloquial",
+        outputScript = if (fromEnglish) "spoken-form-in-native" else null
     ).getOrThrow().translatedText.trim()
     require(result.isNotEmpty()) { "No translation returned. Try a shorter phrase." }
     val kannada = if (fromEnglish) result else source

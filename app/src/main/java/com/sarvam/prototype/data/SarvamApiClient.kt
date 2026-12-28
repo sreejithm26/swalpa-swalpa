@@ -29,6 +29,8 @@ class SarvamApiClient(
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
+    internal fun hasKey() = apiKeyProvider().isNotBlank()
+
     private fun requireKey(): String {
         val key = apiKeyProvider().trim()
         require(key.isNotEmpty()) {
@@ -311,7 +313,8 @@ class SarvamApiClient(
         sourceLanguageCode: String = "auto",
         targetLanguageCode: String = "kn-IN",
         model: String = "mayura:v1",
-        mode: String = "modern-colloquial"
+        mode: String = "modern-colloquial",
+        outputScript: String? = null
     ): Result<TranslateResult> = withContext(Dispatchers.IO) {
         runCatching {
             val key = requireKey()
@@ -321,6 +324,7 @@ class SarvamApiClient(
                 put("target_language_code", targetLanguageCode)
                 put("model", model)
                 put("mode", mode)
+                outputScript?.let { put("output_script", it) }
             }
 
             val request = Request.Builder()
