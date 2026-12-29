@@ -24,9 +24,9 @@ data class PlayerProgress(
 ) {
     val level: Int get() = (xp / 100) + 1
     val xpIntoLevel: Int get() = xp % 100
-    val levelTitle: String
+    val levelTitle: String?
         get() = when {
-            level <= 1 -> "Gate Explorer"
+            level <= 1 -> null
             level == 2 -> "Auto Negotiator"
             level == 3 -> "Darshini Regular"
             level == 4 -> "Metro Navigator"

@@ -164,7 +164,7 @@ internal fun PixelIcon(@DrawableRes resource: Int, size: Dp) {
 }
 
 @Composable
-private fun HomeHeader(levelTitle: String, onPreferences: () -> Unit, dueCount: Int, onReview: () -> Unit) {
+private fun HomeHeader(levelTitle: String?, onPreferences: () -> Unit, dueCount: Int, onReview: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -179,7 +179,7 @@ private fun HomeHeader(levelTitle: String, onPreferences: () -> Unit, dueCount: 
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text("Swalpa", fontSize = 23.sp, lineHeight = 25.sp, fontWeight = FontWeight.Black, color = ink)
-            Text(levelTitle, fontSize = 13.sp, lineHeight = 17.sp, color = secondaryInk)
+            if (levelTitle != null) Text(levelTitle, fontSize = 13.sp, lineHeight = 17.sp, color = secondaryInk)
         }
         if (dueCount > 0) androidx.compose.material3.TextButton(onClick = onReview) {
             Text("Review $dueCount", color = Color(0xFF2047D4), fontWeight = FontWeight.Bold)

@@ -23,6 +23,8 @@ header{background:var(--paper);border-bottom:1px solid #29203818}
 .toolbar,.between{justify-content:space-between}
 .toolbar{height:86px}
 .brand{font-weight:800;font-size:29px;letter-spacing:-1.4px;gap:12px}
+.brand small{font-size:14px;letter-spacing:0;color:var(--purple);font-weight:700}
+@media(max-width:600px){.brand small{display:block;font-size:11px;line-height:1}}
 nav{gap:14px}
 nav>*{white-space:nowrap;font-size:14px;letter-spacing:-.2px;padding:0 19px;height:44px;border-radius:13px}
 .key{border:1.5px solid #d8d4e0;background:#fff}

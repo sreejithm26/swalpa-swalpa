@@ -1,5 +1,8 @@
 # Secrets / environment
 .env
+.env.*
+!.env.example
+!.env.template
 
 # Design kit assets
 Swalpa-Design-Kit/
@@ -20,6 +23,7 @@ app/build/
 
 # Local machine config
 local.properties
+node_modules/
 
 # Android Studio / IntelliJ
 .idea/
@@ -30,3 +34,8 @@ local.properties
 __pycache__/
 *.pyc
 .venv/
+
+# Local demo footage and exports
+footages/
+/Swalpa-Demo*.mp4
+/Swalpa-Demo*.srt

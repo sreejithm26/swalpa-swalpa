@@ -7,14 +7,14 @@ import "./saved.js"
 
 function home(){
   const level=1+Math.floor(state.xp/100)
-  const names=["Gate Explorer","Auto Negotiator","Darshini Regular","Metro Navigator","Bengaluru Local"]
+  const rank=[null,"Auto Negotiator","Darshini Regular","Metro Navigator","Bengaluru Local"][Math.min(4,level-1)]
   const today=Math.min(5,state.daily[dateKey()]||0)
   let offset=today?0:1,streak=0
   while(state.daily[dateKey(offset++)]) streak++
   const count=due().length
   const review=count?button("link",()=>go("review"),"Review "+count):null
   screen.append(
-    div("brandRow",sprite("sa"),div("grow",el("h2","","Swalpa"),el("small","",names[Math.min(4,level-1)])),review,ib("prefs","Preferences",()=>go("settings"))),
+    div("brandRow",sprite("sa"),div("grow",el("h2","","Swalpa ",el("span","beta","(beta)")),rank&&el("small","",rank)),review,ib("prefs","Preferences",()=>go("settings"))),
     div("goal",
       row(div("grow",el("strong","","Daily goal "),el("span","",today+"/5")),sprite("home_flame"),el("b","",streak+"d streak")),
       div("goalBars",Array.from({length:5},(_,i)=>div(i<today?"earned":""))),

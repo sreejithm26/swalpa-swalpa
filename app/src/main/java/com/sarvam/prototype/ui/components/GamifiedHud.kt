@@ -69,7 +69,7 @@ fun GamifiedXpHud(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = progress.levelTitle,
+                            text = progress.levelTitle ?: "Level ${progress.level}",
                             color = Color(0xFF141417),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
